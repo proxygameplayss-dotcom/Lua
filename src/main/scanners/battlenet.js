@@ -1,0 +1,117 @@
+'use strict';
+const path = require('path');
+const fs = require('fs');
+const pb = require('../lib/protobuf');
+const { exists } = require('../lib/fsutil');
+const { normalize } = require('../lib/paths');
+const { makeGame } = require('./game');
+
+// Chave: uid ou código do produto (minúsculo). uri: código usado em battlenet://
+const KNOWN = {
+  prometheus: { name: 'Overwatch 2', uri: 'Pro' }, pro: { name: 'Overwatch 2', uri: 'Pro' },
+  wow: { name: 'World of Warcraft', uri: 'WoW' },
+  wow_classic: { name: 'World of Warcraft Classic', uri: 'WoWC' }, wowc: { name: 'World of Warcraft Classic', uri: 'WoWC' },
+  diablo3: { name: 'Diablo III', uri: 'D3' }, d3: { name: 'Diablo III', uri: 'D3' },
+  fenris: { name: 'Diablo IV', uri: 'Fen' }, fen: { name: 'Diablo IV', uri: 'Fen' },
+  osi: { name: 'Diablo II: Resurrected', uri: 'OSI' },
+  anbs: { name: 'Diablo Immortal', uri: 'ANBS' },
+  hs_beta: { name: 'Hearthstone', uri: 'WTCG' }, wtcg: { name: 'Hearthstone', uri: 'WTCG' },
+  heroes: { name: 'Heroes of the Storm', uri: 'Hero' }, hero: { name: 'Heroes of the Storm', uri: 'Hero' },
+  s2: { name: 'StarCraft II', uri: 'S2' }, sc2: { name: 'StarCraft II', uri: 'S2' },
+  s1: { name: 'StarCraft: Remastered', uri: 'S1' }, scr: { name: 'StarCraft: Remastered', uri: 'S1' },
+  w3: { name: 'Warcraft III: Reforged', uri: 'W3' },
+  gryphon: { name: 'Warcraft Rumble', uri: 'GRY' }, gry: { name: 'Warcraft Rumble', uri: 'GRY' },
+  viper: { name: 'Call of Duty: Black Ops 4', uri: 'VIPR' }, vipr: { name: 'Call of Duty: Black Ops 4', uri: 'VIPR' },
+  odin: { name: 'Call of Duty: Modern Warfare (2019)', uri: 'ODIN' },
+  zeus: { name: 'Call of Duty: Black Ops Cold War', uri: 'ZEUS' },
+  fore: { name: 'Call of Duty: Vanguard', uri: 'FORE' },
+  lazarus: { name: 'Call of Duty', uri: 'LAZR' }, lazr: { name: 'Call of Duty', uri: 'LAZR' },
+  auks: { name: 'Call of Duty', uri: 'AUKS' },
+  wlby: { name: 'Crash Bandicoot 4: It\u2019s About Time', uri: 'WLBY' },
+  rtro: { name: 'Blizzard Arcade Collection', uri: 'RTRO' },
+};
+
+const IGNORED = new Set(['agent', 'battle.net', 'bna', 'bts', 'catalogs']);
+
+/** Lê o product.db (protobuf) do agente da Battle.net. */
+function parseProductDb(buf) {
+  const root = pb.decode(buf);
+  const out = [];
+  for (const f of root) {
+    if (f.field !== 1 || f.wire !== 2) continue;
+    let pi;
+    try { pi = pb.decode(f.value); } catch { continue; }
+    const uid = pb.str(pi, 1);
+    const productCode = pb.str(pi, 2);
+    const settings = pb.msg(pi, 3) || [];
+    const installPath = pb.str(settings, 1);
+    const cached = pb.msg(pi, 4);
+    const base = cached ? pb.msg(cached, 1) : null;
+    const installed = base ? pb.bool(base, 1) : undefined;
+    const playable = base ? pb.bool(base, 2) : undefined;
+    out.push({ uid, productCode, installPath, installed, playable });
+  }
+  return out;
+}
+
+function lookup(uid, code) {
+  return KNOWN[String(uid || '').toLowerCase()] || KNOWN[String(code || '').toLowerCase()] || null;
+}
+
+function isBlizzardEntry(u) {
+  return /blizzard|activision/i.test(u.Publisher || '') || /Battle\.net/i.test(u.UninstallString || '');
+}
+
+async function scan(ctx) {
+  const programData = (ctx.env && (ctx.env.PROGRAMDATA || ctx.env.ProgramData)) || 'C:\\ProgramData';
+  const dbPath = path.join(programData, 'Battle.net', 'Agent', 'product.db');
+  const uninstall = ((ctx.registry && ctx.registry.uninstall) || []).filter(isBlizzardEntry);
+  const games = new Map();
+
+  let products = [];
+  if (await exists(dbPath)) {
+    try { products = parseProductDb(await fs.promises.readFile(dbPath)); } catch (e) { ctx.warn && ctx.warn('battlenet', 'Não foi possível ler o product.db: ' + e.message); }
+  }
+
+  for (const p of products) {
+    const key = String(p.uid || p.productCode || '').toLowerCase();
+    if (!key || IGNORED.has(key) || IGNORED.has(String(p.productCode || '').toLowerCase())) continue;
+    if (!p.installPath || p.installed === false) continue;
+    const known = lookup(p.uid, p.productCode);
+    const reg = uninstall.find((u) => u.InstallLocation && normalize(u.InstallLocation) === normalize(p.installPath));
+    const title = known ? known.name : (reg && reg.DisplayName) || path.basename(p.installPath);
+    const uriCode = known ? known.uri : p.productCode;
+    games.set(normalize(p.installPath), makeGame({
+      store: 'battlenet',
+      storeId: p.uid || p.productCode,
+      title,
+      installPath: p.installPath,
+      sizeBytes: reg && reg.EstimatedSize ? Number(reg.EstimatedSize) * 1024 : null,
+      launch: uriCode ? { type: 'uri', target: `battlenet://${uriCode}` } : null,
+      extra: { productCode: p.productCode || null },
+    }));
+  }
+
+  // Complemento: entradas do registro (caso o product.db não esteja acessível)
+  for (const u of uninstall) {
+    if (!u.InstallLocation || /Battle\.net$/i.test(u.DisplayName || '')) continue;
+    const k = normalize(u.InstallLocation);
+    if (games.has(k)) continue;
+    const m = /--uid=([\w.-]+)/i.exec(u.UninstallString || '');
+    const uid = m ? m[1] : u.__key;
+    if (IGNORED.has(String(uid).toLowerCase())) continue;
+    const known = lookup(uid, null);
+    games.set(k, makeGame({
+      store: 'battlenet',
+      storeId: uid,
+      title: u.DisplayName || (known && known.name) || uid,
+      installPath: u.InstallLocation,
+      sizeBytes: u.EstimatedSize ? Number(u.EstimatedSize) * 1024 : null,
+      launch: known ? { type: 'uri', target: `battlenet://${known.uri}` } : null,
+      extra: {},
+    }));
+  }
+  return { games: [...games.values()], meta: { productDb: dbPath } };
+}
+
+module.exports = { scan, parseProductDb, KNOWN };

@@ -1,0 +1,68 @@
+{
+  "name": "lua",
+  "productName": "Lua",
+  "version": "0.1.0",
+  "description": "Lua: biblioteca local de jogos que reconhece seus dispositivos de armazenamento e os jogos da Steam, Epic Games, GOG, Battle.net e Xbox.",
+  "main": "src/main/main.js",
+  "author": "proxygameplayss-dotcom",
+  "homepage": "https://github.com/proxygameplayss-dotcom/Lua",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/proxygameplayss-dotcom/Lua.git"
+  },
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test \"test/**/*.test.js\"",
+    "dist": "electron-builder --win --publish never",
+    "release-notes": "node scripts/release-notes.js"
+  },
+  "dependencies": {
+    "electron-updater": "^6.8.11"
+  },
+  "devDependencies": {
+    "electron": "^45.7.0",
+    "electron-builder": "^26.18.0"
+  },
+  "build": {
+    "appId": "io.github.proxygameplayss.lua",
+    "productName": "Lua",
+    "copyright": "Copyright © 2026 proxygameplayss-dotcom",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "src/**/*",
+      "package.json",
+      "CHANGELOG.md"
+    ],
+    "win": {
+      "target": [
+        "nsis",
+        "portable"
+      ],
+      "icon": "build/icon.png"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Lua",
+      "artifactName": "Lua-Setup-${version}.${ext}"
+    },
+    "portable": {
+      "artifactName": "Lua-Portable-${version}.${ext}"
+    },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "proxygameplayss-dotcom",
+        "repo": "Lua",
+        "releaseType": "release"
+      }
+    ]
+  }
+}

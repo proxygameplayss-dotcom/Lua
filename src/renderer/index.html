@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: file: https:; connect-src 'none'; object-src 'none'; base-uri 'none'" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Lua</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar">
+      <div class="brand drag">
+        <img src="assets/icon.svg" alt="" class="brand-icon" />
+        <div>
+          <div class="brand-name">Lua</div>
+          <div class="brand-sub">sua biblioteca de jogos</div>
+        </div>
+      </div>
+      <nav class="nav" id="nav"></nav>
+      <div class="side-section">
+        <div class="side-title">Lojas</div>
+        <div id="storeList" class="side-list"></div>
+      </div>
+      <div class="side-section grow">
+        <div class="side-title">Dispositivos</div>
+        <div id="driveList" class="side-list"></div>
+      </div>
+      <div class="side-footer">
+        <button class="update-pill" id="updatePill" hidden></button>
+        <div class="version" id="version"></div>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar drag">
+        <div class="search no-drag">
+          <svg viewBox="0 0 24 24"><path d="M10.5 3a7.5 7.5 0 0 1 5.96 12.06l4.24 4.24-1.4 1.4-4.24-4.24A7.5 7.5 0 1 1 10.5 3Zm0 2a5.5 5.5 0 1 0 0 11 5.5 5.5 0 0 0 0-11Z"/></svg>
+          <input id="search" type="search" placeholder="Buscar jogos" autocomplete="off" spellcheck="false" />
+          <kbd>Ctrl K</kbd>
+        </div>
+        <div class="toolbar no-drag">
+          <select id="sort" title="Ordenar">
+            <option value="name">Nome (A a Z)</option>
+            <option value="recent">Jogados recentemente</option>
+            <option value="added">Adicionados recentemente</option>
+            <option value="size">Tamanho</option>
+            <option value="store">Loja</option>
+          </select>
+          <div class="segmented" id="viewToggle">
+            <button data-view="grid" title="Grade"><svg viewBox="0 0 24 24"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg></button>
+            <button data-view="list" title="Lista"><svg viewBox="0 0 24 24"><path d="M4 5h16v2H4zM4 11h16v2H4zM4 17h16v2H4z"/></svg></button>
+          </div>
+          <button class="btn primary" id="scanBtn">
+            <svg viewBox="0 0 24 24"><path d="M12 4a8 8 0 0 1 7.75 6h-2.1A6 6 0 1 0 18 14h2.03A8 8 0 1 1 12 4Zm5-1 4 4-4 4V3Z"/></svg>
+            <span>Procurar jogos</span>
+          </button>
+        </div>
+      </header>
+      <div id="banner" class="banner" hidden></div>
+      <section id="view" class="view"></section>
+    </main>
+  </div>
+
+  <div id="drawer" class="drawer" aria-hidden="true">
+    <div class="drawer-backdrop" data-close></div>
+    <div class="drawer-panel" id="drawerPanel"></div>
+  </div>
+  <div id="modal" class="modal" hidden></div>
+  <div id="toasts" class="toasts"></div>
+  <script src="app.js"></script>
+</body>
+</html>

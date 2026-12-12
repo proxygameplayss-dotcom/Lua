@@ -1,0 +1,64 @@
+name: Release
+
+# Publica uma nova versão sempre que uma tag "vX.Y.Z" é enviada.
+on:
+  push:
+    tags: ['v*.*.*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Tag já existente para (re)publicar, ex: v0.1.0'
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+    env:
+      TAG: ${{ github.event.inputs.tag || github.ref_name }}
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.inputs.tag || github.ref }}
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: Testes
+        run: npm test
+
+      - name: Conferir versão da tag
+        shell: bash
+        run: |
+          PKG="v$(node -p "require('./package.json').version")"
+          if [ "$PKG" != "$TAG" ]; then
+            echo "::error::A tag $TAG não corresponde à versão do package.json ($PKG)."
+            exit 1
+          fi
+
+      - name: Gerar instalador e versão portátil
+        run: npx electron-builder --win --publish never
+
+      - name: Notas da versão
+        shell: bash
+        run: node scripts/release-notes.js "$TAG" > release-notes.md
+
+      - name: Publicar release no GitHub
+        shell: bash
+        run: |
+          VERSION="${TAG#v}"
+          FILES=(dist/Lua-Setup-$VERSION.exe dist/Lua-Setup-$VERSION.exe.blockmap dist/Lua-Portable-$VERSION.exe dist/latest.yml)
+          ls -la "${FILES[@]}"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "${FILES[@]}" --clobber
+            gh release edit "$TAG" --notes-file release-notes.md
+          else
+            gh release create "$TAG" "${FILES[@]}" --title "Lua $TAG" --notes-file release-notes.md --verify-tag
+          fi
