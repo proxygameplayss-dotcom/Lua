@@ -85,7 +85,8 @@ foreach ($p in @(Get-AppxPackage)) {
     $out += [ordered]@{ name = $p.Name; pfn = $p.PackageFamilyName; location = $p.InstallLocation }
   }
 }
-ConvertTo-Json -InputObject @($out) -Compress
+$app = Get-AppxPackage Microsoft.GamingApp | Select-Object -First 1
+ConvertTo-Json -InputObject ([ordered]@{ games = @($out); app = $(if ($app) { [string]$app.InstallLocation } else { $null }) }) -Depth 4 -Compress
 `;
 
 async function scan(ctx) {
@@ -105,12 +106,15 @@ async function scan(ctx) {
     }
   }
 
+  let client = { name: 'App Xbox', path: null, found: false };
   const sources = roots.map((r) => ({ label: 'Pasta de jogos Xbox', path: r, found: true, count: [...games.values()].filter((g) => g.installPath.startsWith(r)).length }));
   if (!roots.length) sources.push({ label: 'Pasta de jogos Xbox', path: '.GamingRoot / XboxGames', found: false, count: 0 });
   // Pacotes instalados pela Microsoft Store fora das pastas XboxGames
   if (process.platform === 'win32' && ctx.useAppx !== false) {
     try {
-      const pkgs = await runPowerShell(APPX_SCRIPT, { timeoutMs: 45000 });
+      const res = await runPowerShell(APPX_SCRIPT, { timeoutMs: 45000 });
+      const pkgs = res && !Array.isArray(res) && 'games' in res ? res.games : res;
+      if (res && res.app) client = { name: 'App Xbox', path: res.app, found: true };
       sources.push({ label: 'Pacotes da Microsoft Store', path: 'Get-AppxPackage', found: true, count: Array.isArray(pkgs) ? pkgs.length : pkgs ? 1 : 0 });
       for (const p of Array.isArray(pkgs) ? pkgs : pkgs ? [pkgs] : []) {
         const existing = games.get(p.name);
@@ -128,7 +132,7 @@ async function scan(ctx) {
       ctx.warn && ctx.warn('xbox', 'Consulta de pacotes da Microsoft Store falhou: ' + e.message);
     }
   }
-  return { games: [...games.values()], meta: { sources } };
+  return { games: [...games.values()], meta: { sources, client } };
 }
 
 module.exports = { scan, parseGameConfig, gamingRootsForDrive };

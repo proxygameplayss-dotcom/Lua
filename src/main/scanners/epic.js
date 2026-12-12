@@ -5,6 +5,7 @@ const { isDir, listDir, exists } = require('../lib/fsutil');
 const { normalize } = require('../lib/paths');
 const { makeGame } = require('./game');
 const { findMainExe } = require('../lib/exe');
+const { findClient } = require('../lib/clients');
 
 /**
  * A Epic guarda os jogos instalados em três lugares diferentes. A Lua lê
@@ -212,7 +213,12 @@ async function scan(ctx) {
   }
 
   // Sem o Epic Games Launcher, o link com:// não funciona: abre pelo executável
-  const launcherInstalled = sources.some((x) => (x.label === 'Manifestos' || x.label === 'LauncherInstalled.dat') && x.found) || Boolean(ctx.registry && ctx.registry.epicLauncher);
+  const client = await findClient({
+    name: 'Epic Games Launcher', uninstall: (ctx.registry && ctx.registry.uninstall) || [], displayName: /^Epic Games Launcher$/i, drives: ctx.drives,
+    relPaths: ['Program Files (x86)\\Epic Games\\Launcher', 'Program Files\\Epic Games\\Launcher', 'Epic Games\\Launcher', 'EpicGames\\Launcher'],
+    exe: 'Portal\\Binaries\\Win64\\EpicGamesLauncher.exe',
+  });
+  const launcherInstalled = client.found || sources.some((x) => (x.label === 'Manifestos' || x.label === 'LauncherInstalled.dat') && x.found) || Boolean(ctx.registry && ctx.registry.epicLauncher);
   sources.push({ label: 'Epic Games Launcher', path: launcherInstalled ? 'instalado' : 'não instalado: jogos abrem pelo executável', found: launcherInstalled, count: 0 });
 
   const games = [];
@@ -234,7 +240,7 @@ async function scan(ctx) {
       extra: { version: m.AppVersionString || null, namespace: m.CatalogNamespace || null },
     }));
   }
-  return { games, meta: { sources } };
+  return { games, meta: { sources, client } };
 }
 
 module.exports = { scan, parseManifest, parseJsonBuffer, parseCatalogCache, isGame, launchUri, findEgstoreGames };

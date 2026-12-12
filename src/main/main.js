@@ -89,6 +89,8 @@ if (!app.requestSingleInstanceLock()) {
     for (const d of store.data.drives || []) lines.push(`Unidade ${d.id} ${d.label || ''} [${d.category}] livre ${Math.round(d.free / 1e9)}/${Math.round(d.size / 1e9)} GB`);
     for (const [id, st] of Object.entries(store.data.stores || {})) {
       lines.push(`${st.name}: ${st.count} jogo(s)${st.error ? ' (ERRO)' : ''}`);
+      const c = st.meta && st.meta.client;
+      if (c) lines.push(`  - Aplicativo: ${c.found ? `${c.path} (unidade ${c.drive || '?'})` : 'não instalado'}`);
       for (const src of (st.meta && st.meta.sources) || []) lines.push(`  - ${src.label}: ${src.found ? 'ok' : 'não encontrado'}, ${src.count} | ${src.path}`);
     }
     for (const w of store.data.warnings || []) lines.push(`Aviso [${w.store}]: ${w.message}`);
@@ -98,7 +100,7 @@ if (!app.requestSingleInstanceLock()) {
     lines.push('Jogos:');
     for (const g of games.sort((a, b) => a.store.localeCompare(b.store) || a.title.localeCompare(b.title))) {
       const how = g.sizeMeasuredAt !== undefined ? 'medido' : 'loja';
-      lines.push(`  [${g.store}] ${g.title} | ${g.installPath || '?'} | ${gb(g.sizeBytes)} (${how}) | ${g.launch ? g.launch.type : 'sem início'}${g.available === false ? ' | DESCONECTADO' : ''}`);
+      lines.push(`  [${g.store}] ${g.title} | ${g.installPath || '?'} | ${gb(g.sizeBytes)} (${how}) | ${g.launch ? g.launch.type : 'sem início'}${g.available === false ? ' | DESCONECTADO' : ''}${g.extra && g.extra.state ? ` | ${g.extra.state}` : ''}${g.extra && g.extra.incomplete ? ' | INCOMPLETO' : ''}`);
     }
     return lines.join('\n');
   }

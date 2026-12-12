@@ -23,6 +23,21 @@ const KEY_TITLES = {
 const IGNORE = /(launcher|social club|socialclub|rockstar games services|rockstar service)/i;
 const FOLDER_KEYS = ['InstallFolder', 'InstallFolderEpic', 'InstallFolderEgs', 'InstallFolderSteam', 'InstallLocation'];
 
+/**
+ * Loja onde o jogo foi comprado. Jogos da Rockstar comprados na Epic ou na
+ * Steam ficam no registro da Rockstar com InstallFolderEpic/InstallFolderSteam;
+ * sem essa pista, o nome da pasta (ex: D:\EpicGames\...) também indica.
+ */
+function originStore(c) {
+  const vias = c.vias || new Set([c.via]);
+  if (vias.has('InstallFolderEpic') || vias.has('InstallFolderEgs')) return 'epic';
+  if (vias.has('InstallFolderSteam')) return 'steam';
+  const p = String(c.path).toLowerCase();
+  if (/[\\/]epic ?games[\\/]/.test(p + '\\') || /[\\/]\.egstore/.test(p)) return 'epic';
+  if (/[\\/]steamapps[\\/]/.test(p)) return 'steam';
+  return 'rockstar';
+}
+
 function titleFor(name) {
   const k = String(name || '').toLowerCase().trim();
   return KEY_TITLES[k] || name;
@@ -41,33 +56,38 @@ async function scan(ctx) {
   for (const u of uninstall) candidates.push({ title: u.DisplayName, path: u.InstallLocation, via: 'uninstall', fromUninstall: true });
 
   const byPath = new Map();
+  const viaOf = (c) => new Set([c.via]);
   for (const c of candidates) {
     const p = String(c.path).replace(/["]/g, '').trim().replace(/[\\/]+$/, '');
     if (!p) continue;
     const key = normalize(p);
     const prev = byPath.get(key);
     // o nome da entrada de desinstalação é o mais fiel
-    if (!prev) byPath.set(key, { ...c, path: p });
-    else if (c.fromUninstall && !prev.fromUninstall) prev.title = c.title;
+    if (!prev) byPath.set(key, { ...c, path: p, vias: viaOf(c) });
+    else {
+      prev.vias.add(c.via);
+      if (c.fromUninstall && !prev.fromUninstall) prev.title = c.title;
+    }
   }
 
   const games = [];
   for (const c of byPath.values()) {
     if (!(await isDir(c.path))) continue;
     const exe = await findMainExe(c.path, { prefer: [/^play/i, /^gta5\.exe$/i, /^rdr2\.exe$/i, /launcher/i] });
+    const store = originStore(c);
     games.push(makeGame({
-      store: 'rockstar',
+      store,
       storeId: c.title.toLowerCase().replace(/[^a-z0-9]+/g, '-'),
       title: c.title,
       installPath: c.path,
       executable: exe,
       launch: exe ? { type: 'exe', target: exe, cwd: c.path } : null,
-      extra: { source: c.via },
+      extra: { source: c.via, viaRockstar: true },
     }));
   }
   return {
     games,
-    meta: { sources: [
+    meta: { client: { name: 'Rockstar Games Launcher', path: reg.rockstarLauncher || null, found: Boolean(reg.rockstarLauncher) }, sources: [
       { label: 'Registro Rockstar Games', path: 'HKLM\\SOFTWARE\\WOW6432Node\\Rockstar Games', found: (reg.rockstar || []).length > 0, count: (reg.rockstar || []).length },
       { label: 'Registro (desinstalação)', path: 'Publisher = Rockstar Games', found: uninstall.length > 0, count: uninstall.length },
       { label: 'Rockstar Games Launcher', path: reg.rockstarLauncher || 'não encontrado', found: Boolean(reg.rockstarLauncher), count: 0 },
@@ -75,4 +95,4 @@ async function scan(ctx) {
   };
 }
 
-module.exports = { scan, titleFor };
+module.exports = { scan, titleFor, originStore };

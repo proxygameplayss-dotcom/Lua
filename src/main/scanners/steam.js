@@ -124,7 +124,7 @@ async function scan(ctx) {
     }
     sources.push({ label: 'Biblioteca', path: lib, found: await isDir(steamapps), count: games.size - before });
   }
-  return { games: [...games.values()], meta: { sources } };
+  return { games: [...games.values()], meta: { sources, client: { name: 'Steam', path: steamPath, found: Boolean(steamPath) } } };
 }
 
 module.exports = { scan, parseLibraryFolders, parseAppManifest };

@@ -46,7 +46,7 @@ async function scan(ctx) {
   return { games, meta: { sources: [
     { label: 'Registro GOG.com\\Games', path: 'HKLM\\SOFTWARE\\WOW6432Node\\GOG.com\\Games', found: (reg.gog || []).length > 0, count: games.length },
     { label: 'GOG Galaxy', path: galaxyClient || 'não instalado', found: Boolean(galaxyClient), count: 0 },
-  ] } };
+  ], client: { name: 'GOG Galaxy', path: galaxyClient, found: Boolean(galaxyClient) } } };
 }
 
 module.exports = { scan, toGame };

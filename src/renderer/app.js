@@ -133,6 +133,12 @@ function storeBadge(store) {
   return `<span class="dot" style="background:${s.color}"></span>${esc(s.name)}`;
 }
 
+/** Aplicativo da loja (Steam, Battle.net...) e o disco onde ele está. */
+function storeClient(store) {
+  const st = (state.library.stores || {})[store];
+  return st && st.meta && st.meta.client ? st.meta.client : null;
+}
+
 function driveLabel(id) {
   const d = state.library.drives.find((x) => x.id === id);
   if (!d) return id || 'Desconhecida';
@@ -305,7 +311,7 @@ function cardHtml(g) {
     <div class="cover">${coverHtml(g)}
       <span class="badge">${storeBadge(g.store)}</span>
       ${g.favorite ? `<span class="fav">${ICONS.star}</span>` : ''}
-      ${offline ? '<div class="ribbon">Unidade desconectada</div>' : g.extra && g.extra.updating ? '<div class="ribbon info">Atualizando</div>' : `<button class="play" title="Jogar" data-play="${esc(g.id)}">${ICONS.play}</button>`}
+      ${offline ? '<div class="ribbon">Unidade desconectada</div>' : g.extra && g.extra.incomplete ? '<div class="ribbon">Instalação incompleta</div>' : g.extra && g.extra.updating ? '<div class="ribbon info">Atualizando</div>' : `<button class="play" title="Jogar" data-play="${esc(g.id)}">${ICONS.play}</button>`}
     </div>
     <div class="card-title" title="${esc(g.title)}">${esc(g.title)}</div>
     <div class="card-sub">${g.drive ? esc(g.drive) : ''}${g.sizeBytes ? ` · ${formatBytes(g.sizeBytes)}` : ''}</div>
@@ -355,6 +361,10 @@ function renderDevices(view) {
           <span><i style="background:rgba(255,255,255,.07)"></i>Livre ${formatBytes(d.free, { zero: '0 B' })} de ${formatBytes(d.size)}</span>
         </div>
       </div>
+      ${(() => {
+        const apps = Object.keys(STORES).map(storeClient).filter((c) => c && c.found && c.drive === d.id);
+        return apps.length ? `<div class="drive-apps"><span class="drive-apps-label">Aplicativos de loja neste disco:</span> ${apps.map((c) => `<span class="pill">${esc(c.name)}</span>`).join(' ')}</div>` : '';
+      })()}
       <div class="drive-stores">${byStore.length ? byStore.map(([s, n]) => `<span class="pill">${storeBadge(s)} ${n}</span>`).join('') : '<span style="color:var(--faint);font-size:12.5px">Nenhum jogo nesta unidade</span>'}</div>
       <div class="drive-actions"><button class="btn small" data-drive="${esc(d.id)}">Ver ${dg.length} ${dg.length === 1 ? 'jogo' : 'jogos'}</button><button class="btn small ghost" data-open-drive="${esc(d.id)}">${ICONS.folder} Abrir</button></div>
     </div>`;
@@ -408,7 +418,9 @@ function diagnosticsHtml() {
     const st = stores[id];
     const sources = (st.meta && st.meta.sources) || [];
     const list = sources.map((src) => `<li><span class="pill ${src.found ? 'ok' : 'warn'}" style="padding:1px 8px">${src.found ? 'ok' : 'não encontrado'}</span> ${esc(src.label)}${src.found ? `: ${src.count}` : ''}<div class="src-path">${esc(src.path)}</div></li>`).join('');
-    return `<div class="setting diag"><div class="txt"><div class="t store-tag">${storeBadge(id)} <span style="color:var(--muted);font-weight:500">${st.count} ${st.count === 1 ? 'jogo' : 'jogos'}${st.error ? ' · erro na leitura' : ''}</span></div>${list ? `<ul class="src-list">${list}</ul>` : ''}</div></div>`;
+    const c = st.meta && st.meta.client;
+    const clientLine = c ? `<div class="d">Aplicativo: ${c.found ? `${esc(c.path)} <b>(${esc(c.drive || '?')})</b>` : 'não instalado'}</div>` : '';
+    return `<div class="setting diag"><div class="txt"><div class="t store-tag">${storeBadge(id)} <span style="color:var(--muted);font-weight:500">${st.count} ${st.count === 1 ? 'jogo' : 'jogos'}${st.error ? ' · erro na leitura' : ''}</span></div>${clientLine}${list ? `<ul class="src-list">${list}</ul>` : ''}</div></div>`;
   }).join('');
   return `<div class="panel"><h2>Diagnóstico da varredura</h2>${rows}
     <div class="setting"><div class="txt"><div class="t">Algum jogo não apareceu?</div><div class="d">Copie o diagnóstico e envie junto com o relato do problema.</div></div><button class="btn small" data-action="copy-diagnostics">Copiar diagnóstico</button></div></div>`;
@@ -423,8 +435,15 @@ function openDetail(id) {
   const bg = g.cover ? `style="background-image:url('${esc(coverUrl(g.cover))}')"` : '';
   const rows = [
     ['Loja', `<span class="store-tag">${storeBadge(g.store)}</span>`],
-    ['Status', offline ? '<span class="pill warn">Unidade desconectada</span>' : g.extra && g.extra.updating ? '<span class="pill">Atualização pendente</span>' : '<span class="pill ok">Instalado</span>'],
-    ['Unidade', esc(driveLabel(g.drive))],
+    ['Status', offline ? '<span class="pill warn">Unidade desconectada</span>' : g.extra && g.extra.incomplete ? '<span class="pill warn">Instalação incompleta: termine o download na Battle.net</span>' : g.extra && g.extra.updating ? '<span class="pill">Atualização pendente</span>' : '<span class="pill ok">Instalado</span>'],
+    ['Jogo instalado em', esc(driveLabel(g.drive))],
+    ['Aplicativo da loja', (() => {
+      const c = storeClient(g.store);
+      if (!c) return 'n/d';
+      if (!c.found) return `<span class="pill warn">${esc(c.name)} não instalado</span>${g.launch && g.launch.type === 'exe' ? ' <span style="color:var(--faint)">(o jogo abre pelo executável)</span>' : ''}`;
+      const other = c.drive && g.drive && c.drive !== g.drive;
+      return `${esc(c.name)} em ${esc(driveLabel(c.drive))}${other ? ' <span class="pill">outro disco</span>' : ''}`;
+    })()],
     ['Tamanho', `${esc(formatBytes(g.sizeBytes))}${g.sizeMeasuredAt !== undefined && g.sizeBytes ? ' <span style="color:var(--faint)">(medido na pasta)</span>' : g.sizeMeasuredAt !== undefined ? ' <span style="color:var(--faint)">(medindo…)</span>' : ''}`],
     ['Pasta', esc(g.installPath || 'n/d')],
     ['Último acesso', esc(timeAgo(Math.max(g.lastLaunched || 0, g.lastPlayed || 0) || null))],

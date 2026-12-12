@@ -6,6 +6,7 @@ const { exists } = require('../lib/fsutil');
 const { normalize } = require('../lib/paths');
 const { makeGame } = require('./game');
 const { findMainExe: findExe } = require('../lib/exe');
+const { findClient } = require('../lib/clients');
 
 // Chave: uid ou código do produto (minúsculo). uri: código usado em battlenet://
 const KNOWN = {
@@ -122,7 +123,13 @@ async function scan(ctx) {
       installPath: p.installPath,
       executable: await findMainExe(p.installPath),
       launch: uriCode ? { type: 'uri', target: `battlenet://${uriCode}` } : null,
-      extra: { productCode: p.productCode || null, wikiTitle: WIKI[title] || null },
+      extra: {
+        productCode: p.productCode || null,
+        wikiTitle: WIKI[title] || null,
+        // a Battle.net marca "playable" quando o download terminou
+        incomplete: p.playable === false,
+        state: `installed=${p.installed === undefined ? '?' : p.installed} playable=${p.playable === undefined ? '?' : p.playable}`,
+      },
     }));
   }
 
@@ -145,9 +152,13 @@ async function scan(ctx) {
       extra: { wikiTitle: (known && WIKI[known.name]) || null },
     }));
   }
+  const client = await findClient({
+    name: 'Battle.net', uninstall: (ctx.registry && ctx.registry.uninstall) || [], displayName: /^Battle\.net$/i, drives: ctx.drives,
+    relPaths: ['Program Files (x86)\\Battle.net', 'Program Files\\Battle.net', 'Battle.net'], exe: 'Battle.net Launcher.exe',
+  });
   return {
     games: dedupeNested([...games.values()]),
-    meta: { sources: [
+    meta: { client, sources: [
       { label: 'product.db', path: dbPath, found: products.length > 0, count: products.length },
       { label: 'Registro (desinstalação)', path: 'HKLM\\...\\Uninstall', found: uninstall.length > 0, count: uninstall.length },
     ] },

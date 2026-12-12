@@ -3,6 +3,20 @@
 Todas as mudanças relevantes da Lua ficam registradas aqui.
 O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e as versões seguem o [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [0.4.0] - 2026-12-12
+
+### Novidades
+- **Aplicativos de loja e jogos em discos diferentes:** a Lua agora mostra onde está instalado o aplicativo de cada loja (Steam, Epic Games Launcher, Battle.net, App Xbox, Rockstar Games Launcher, GOG Galaxy) e onde estão os jogos dele.
+  - Em **Dispositivos**, cada disco lista os aplicativos de loja instalados nele, além dos jogos.
+  - Nos **detalhes do jogo**, a linha "Aplicativo da loja" mostra em qual disco está a loja e avisa quando ela está em outro disco ou não está instalada.
+- **Jogos comprados em uma loja e registrados em outra** aparecem na loja de origem. Ex: GTA V comprado na Epic, que o Windows registra como jogo da Rockstar, agora aparece em **Epic Games**.
+- **Instalação incompleta:** jogos da Battle.net com o download pela metade aparecem com o aviso "Instalação incompleta", lido do estado que a própria Battle.net grava.
+- O diagnóstico mostra o aplicativo de cada loja com o disco onde ele está e o estado de cada jogo da Battle.net.
+
+### Correções
+- GTA V Enhanced instalado em `D:\EpicGames` aparecia como jogo da Rockstar Games; agora aparece como jogo da Epic Games.
+- Os números de jogos por loja na barra lateral agora contam cada jogo uma vez só, na loja de origem.
+
 ## [0.3.0] - 2026-12-12
 
 ### Novidades

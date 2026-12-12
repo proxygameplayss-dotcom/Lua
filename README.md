@@ -34,6 +34,7 @@ Baixe a versão mais recente na página de **[Releases](https://github.com/proxy
 - **Biblioteca unificada**: todos os jogos instalados, de todas as lojas, em grade ou lista, com busca (Ctrl+K), ordenação, favoritos e jogos ocultos.
 - **Dispositivos de armazenamento**: identifica SSD NVMe, SSD, HD, HDs externos, pendrives e unidades de rede, mostrando quanto espaço os jogos ocupam em cada um.
 - **Varredura profunda**: encontra bibliotecas da Steam e pastas do Xbox em qualquer unidade, inclusive em HDs externos que a loja não conhece.
+- **Lojas e jogos em discos diferentes**: mostra em qual disco está o aplicativo de cada loja e em qual estão os jogos dele (ex: Steam no SSD C: e jogos no HD D:).
 - **Conectou, apareceu**: ao plugar um HD externo, a biblioteca se atualiza sozinha. Jogos de unidades desconectadas ficam marcados como indisponíveis até a unidade voltar.
 - **Jogar com um clique**: cada jogo é aberto pela loja de origem, do jeito certo.
 - **Atualizações automáticas** com janela de novidades a cada nova versão.

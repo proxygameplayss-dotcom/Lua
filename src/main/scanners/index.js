@@ -80,13 +80,19 @@ async function scanAll({ env = process.env, deepDriveScan = true, deps = {} } = 
   const seenPaths = new Set();
   for (const g of games) {
     const p = g.installPath ? normalize(g.installPath) : null;
-    if (p && seenPaths.has(p)) { if (stores[g.store]) stores[g.store].count--; continue; }
+    if (p && seenPaths.has(p)) continue;
     if (p) seenPaths.add(p);
     unique.push(g);
   }
 
+  // contagem final por loja (um jogo da Epic pode vir do leitor da Rockstar)
+  for (const id of Object.keys(stores)) stores[id].count = unique.filter((g) => g.store === id).length;
+
   const mounts = driveList.map((d) => d.root);
   for (const g of unique) g.drive = driveOf(g.installPath, mounts);
+  for (const st of Object.values(stores)) {
+    if (st.meta && st.meta.client && st.meta.client.path) st.meta.client.drive = driveOf(st.meta.client.path, mounts);
+  }
 
   return { games: unique, drives: driveList, stores, warnings, scannedAt: Date.now(), durationMs: Date.now() - started };
 }
