@@ -40,6 +40,7 @@ function createUpdater({ send, getSettings }) {
     }
     if (!manual && !getSettings().autoUpdate) return state;
     try { await autoUpdater.checkForUpdates(); } catch (e) { emit({ state: 'error', message: String(e.message || e).split('\n')[0] }); }
+    emit({ checkedAt: Date.now() });
     return state;
   }
 

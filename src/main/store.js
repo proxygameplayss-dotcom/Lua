@@ -2,13 +2,10 @@
 const fs = require('fs');
 const path = require('path');
 
-const DEFAULT_SETTINGS = {
-  autoUpdate: true,
-  scanOnStartup: true,
-  deepDriveScan: true,
-  watchDrives: true,
-  startWithWindows: false,
-};
+const settingsSchema = require('./settings');
+
+const DEFAULT_SETTINGS = settingsSchema.defaults();
+const DEFAULT_PROFILE = { name: '', phrase: '', favoriteGameId: '', avatar: '' };
 
 /**
  * Junta o resultado da varredura com o que já era conhecido.
@@ -55,10 +52,10 @@ function reconcile(previousGames, scan, { sizes = {}, covers = {} } = {}) {
 class LibraryStore {
   constructor(dir) {
     this.file = path.join(dir, 'library.json');
-    this.data = { games: {}, user: {}, sizes: {}, covers: {}, coverMisses: {}, icons: {}, artVersion: ART_VERSION, settings: { ...DEFAULT_SETTINGS }, drives: [], stores: {}, warnings: [], scannedAt: null, lastSeenVersion: null };
+    this.data = { games: {}, user: {}, sizes: {}, covers: {}, coverMisses: {}, icons: {}, artVersion: ART_VERSION, settings: { ...DEFAULT_SETTINGS }, profile: { ...DEFAULT_PROFILE }, playtime: {}, steamStats: {}, videos: {}, chrome: null, drives: [], stores: {}, warnings: [], scannedAt: null, lastSeenVersion: null };
     try {
       const raw = JSON.parse(fs.readFileSync(this.file, 'utf8'));
-      this.data = { ...this.data, ...raw, settings: { ...DEFAULT_SETTINGS, ...(raw.settings || {}) } };
+      this.data = { ...this.data, ...raw, settings: settingsSchema.load(raw.settings), profile: { ...DEFAULT_PROFILE, ...(raw.profile || {}) } };
       if (this.data.artVersion !== ART_VERSION) {
         // nova forma de buscar capas: esquece as tentativas antigas
         this.data.coverMisses = {};
@@ -66,6 +63,9 @@ class LibraryStore {
       }
       this.data.coverMisses = this.data.coverMisses || {};
       this.data.icons = this.data.icons || {};
+      this.data.playtime = this.data.playtime || {};
+      this.data.steamStats = this.data.steamStats || {};
+      this.data.videos = this.data.videos || {};
     } catch { /* primeira execução */ }
     this._timer = null;
   }
@@ -145,15 +145,70 @@ class LibraryStore {
   }
 
   setSettings(patch) {
-    for (const k of Object.keys(DEFAULT_SETTINGS)) if (k in patch) this.data.settings[k] = Boolean(patch[k]);
+    this.data.settings = settingsSchema.merge(this.data.settings, patch);
     this.save();
     return this.data.settings;
+  }
+
+  setProfile(patch) {
+    const p = { ...DEFAULT_PROFILE, ...this.data.profile };
+    if (typeof patch.name === 'string') p.name = patch.name.trim().slice(0, 40);
+    if (typeof patch.phrase === 'string') p.phrase = patch.phrase.trim().slice(0, 120);
+    if (typeof patch.favoriteGameId === 'string') p.favoriteGameId = patch.favoriteGameId.slice(0, 200);
+    if (typeof patch.avatar === 'string') p.avatar = patch.avatar;
+    this.data.profile = p;
+    this.save();
+    return p;
+  }
+
+  /** Soma tempo de jogo medido pela Lua (processo do jogo aberto). */
+  addPlaytime(id, seconds, now = Date.now()) {
+    if (!this.data.games[id] || !(seconds > 0)) return;
+    const p = this.data.playtime[id] || { seconds: 0, lastPlayed: 0 };
+    this.data.playtime[id] = { seconds: p.seconds + Math.round(seconds), lastPlayed: now };
+    this.save();
+  }
+
+  setSteamStats(stats) {
+    this.data.steamStats = stats || {};
+    this.save();
+  }
+
+  setVideo(id, url) {
+    this.data.videos[id] = { url: url || '', at: Date.now() };
+    this.save();
+  }
+
+  /** Minutos jogados: o maior valor entre a loja (Steam) e o que a Lua mediu. */
+  playInfo(g) {
+    const lua = this.data.playtime[g.id];
+    const st = g.store === 'steam' ? this.data.steamStats[g.storeId] : null;
+    const minutes = Math.max(lua ? Math.round(lua.seconds / 60) : 0, st ? st.minutes || 0 : 0);
+    const lastPlayed = Math.max(lua ? lua.lastPlayed || 0 : 0, st && st.lastPlayed ? st.lastPlayed : 0, g.lastPlayed || 0) || null;
+    const achievements = st && st.total ? { achieved: st.achieved || 0, total: st.total } : null;
+    return { minutes, lastPlayed, achievements };
+  }
+
+  profileStats() {
+    let minutes = 0;
+    let played = 0;
+    let achieved = 0;
+    let achTotal = 0;
+    for (const g of Object.values(this.data.games)) {
+      const p = this.playInfo(g);
+      const u = this.data.user[g.id] || {};
+      minutes += p.minutes;
+      if (p.minutes > 0 || p.lastPlayed || u.lastLaunched) played++;
+      if (p.achievements) { achieved += p.achievements.achieved; achTotal += p.achievements.total; }
+    }
+    return { minutes, played, achieved, achTotal, games: Object.keys(this.data.games).length };
   }
 
   snapshot() {
     const games = Object.values(this.data.games).map((g) => {
       const u = this.data.user[g.id] || {};
-      return { ...g, icon: this.data.icons[g.id] || null, favorite: Boolean(u.favorite), hidden: Boolean(u.hidden), lastLaunched: u.lastLaunched || null, launchCount: u.launchCount || 0 };
+      const p = this.playInfo(g);
+      return { ...g, icon: this.data.icons[g.id] || null, favorite: Boolean(u.favorite), hidden: Boolean(u.hidden), lastLaunched: u.lastLaunched || null, launchCount: u.launchCount || 0, playMinutes: p.minutes, lastPlayed: p.lastPlayed, achievements: p.achievements };
     });
     return {
       games,

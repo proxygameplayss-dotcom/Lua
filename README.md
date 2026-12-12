@@ -37,9 +37,17 @@ Baixe a versão mais recente na página de **[Releases](https://github.com/proxy
 - **Lojas e jogos em discos diferentes**: mostra em qual disco está o aplicativo de cada loja e em qual estão os jogos dele (ex: Steam no SSD C: e jogos no HD D:).
 - **Conectou, apareceu**: ao plugar um HD externo, a biblioteca se atualiza sozinha. Jogos de unidades desconectadas ficam marcados como indisponíveis até a unidade voltar.
 - **Jogar com um clique**: cada jogo é aberto pela loja de origem, do jeito certo.
+- **Perfil e tempo de jogo**: foto, nome, frase, jogo favorito, horas jogadas (Steam e medidas pela própria Lua em qualquer loja), jogos jogados e conquistas da Steam.
+- **Do seu jeito**: 10 temas inspirados na lua (5 escuros e 5 claros), cores de destaque, fundo e texto, transparência, desfoque, sombras, 9 fontes, bordas e espaçamento.
+- **Desempenho**: perfis Leve, Equilibrado e Cinemático, com cada efeito ajustável e limite de FPS da interface.
+- **Sons**: 6 pacotes de efeitos, som para cada ação (inclusive arquivos seus) e 6 músicas ambiente geradas na hora.
+- **Janela e monitores**: janela normal, sem bordas ou tela cheia, escolha do monitor, bandeja do sistema e iniciar com o Windows.
+- **Computador**: sistema, placa-mãe, processador, placa de vídeo, memória e discos da sua máquina.
 - **Atualizações automáticas** com janela de novidades a cada nova versão.
 
 ![Dispositivos](docs/dispositivos.png)
+
+![Personalização](docs/personalizacao.png)
 
 ## Como cada loja é reconhecida
 
@@ -54,9 +62,11 @@ Baixe a versão mais recente na página de **[Releases](https://github.com/proxy
 
 **Capas:** Steam e Epic usam a arte do próprio launcher; GOG usa a API pública da GOG; para os demais a Lua procura a capa da Steam pelo nome do jogo e, se não houver, a imagem do artigo na Wikipédia. Sem nenhuma capa, mostra o ícone do jogo.
 
-Se algum jogo não aparecer, abra **Configurações > Diagnóstico da varredura**, clique em **Copiar diagnóstico** e envie junto com o relato.
+Se algum jogo não aparecer, abra **Configurações > Geral > Diagnóstico da varredura**, clique em **Copiar diagnóstico** e envie junto com o relato.
 
-Tudo é lido localmente. A Lua não pede login em nenhuma loja e não envia seus dados para lugar nenhum; a internet é usada apenas para baixar capas e verificar atualizações.
+Tudo é lido localmente. A Lua não pede login em nenhuma loja e não envia seus dados para lugar nenhum; a internet é usada apenas para baixar capas, trailers (só com "Fundos animados em vídeo" ligado) e verificar atualizações.
+
+As fontes incluídas são livres (SIL Open Font License, veja `src/renderer/fonts/LICENSES.txt`).
 
 ## Desenvolvimento
 

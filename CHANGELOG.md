@@ -3,6 +3,32 @@
 Todas as mudanças relevantes da Lua ficam registradas aqui.
 O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e as versões seguem o [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [0.5.0] - 2026-12-12
+
+### Novidades
+- **Configurações novas, cada categoria na sua tela:** Computador, Perfil, Personalização, Desempenho, Sons, Geral e Sobre.
+- **Computador:** sistema operacional e versão, placa-mãe, processador, placa de vídeo, memória RAM e todos os dispositivos de armazenamento com o espaço livre de cada unidade.
+- **Perfil:** foto de perfil, nome, uma frase sua e o jogo favorito, tudo num cartão só. Logo abaixo: horas jogadas, quantidade de jogos jogados e conquistas totais, além da lista dos mais jogados.
+  - As horas vêm da Steam e de um medidor novo da Lua, que conta o tempo enquanto o jogo de qualquer loja está aberto. As conquistas vêm da Steam.
+- **Personalização:**
+  - 10 temas inspirados na lua, cada um com o ícone da sua lua: 5 escuros (Lua Crescente, Lua de Sangue, Lua Azul, Eclipse, Lua do Lobo) e 5 claros (Lua Cheia, Lua Rosa, Lua de Mel, Lua de Neve, Lua das Flores). O tema muda o aplicativo inteiro: fundo, texto, destaque, botões e até a barra da janela.
+  - Cor de destaque, cor de fundo e cor do texto do seu jeito.
+  - Transparência, desfoque e sombras em porcentagem.
+  - 9 fontes: Segoe UI, Manrope, Outfit, Nunito, Quicksand, Fredoka, Comfortaa, Space Grotesk e Orbitron.
+  - Bordas (do quadrado ao arredondado) e espaçamento (do compacto ao espaçado).
+- **Desempenho:** perfis Leve, Equilibrado e Cinemático, e ajustes individuais: desfoques e transparências, animações da interface, fundos dinâmicos dos jogos, fundos animados em vídeo (trailer da Steam), carregar imagens sob demanda, reduzir atividades durante o jogo e limite de FPS da interface (30, 60, 120 ou sem limite).
+- **Sons:** sons da Lua com volume dos efeitos, 6 pacotes de sons (Cristal, Suave, Arcade, Sci-fi, Bolhas e Mecânico, vindos do Vault), som de cada ação (do pacote, de outro pacote, nenhum ou um arquivo seu) e música ambiente com 6 trilhas para trocar (Luar, Maré, Constelação, Eclipse, Aurora e Orvalho) e volume próprio.
+- **Geral:** janela normal, sem bordas ou tela cheia (F11); escolha do monitor quando há mais de um conectado, com botão para identificar cada monitor; ficar na bandeja ao fechar; iniciar com o Windows.
+- **Sobre:** ícone da Lua, "By Misha." com coração, número da versão, novidades da versão e um painel de atualizações que mostra o progresso do download e quando foi a última verificação.
+- **Céu estrelado** com estrelas cadentes no fundo do aplicativo e a arte do jogo em destaque atrás da biblioteca.
+- **Jogando agora:** o jogo aberto ganha a faixa "Jogando agora" e, com "Reduzir atividades durante o jogo", a Lua pausa música, vídeos e animações até você voltar.
+- Nos detalhes do jogo: tempo de jogo e conquistas (Steam).
+- Seu perfil aparece no rodapé da barra lateral.
+
+### Melhorias
+- Configurações antigas continuam valendo depois da atualização.
+- O diagnóstico mostra o total de horas, de jogos jogados e de conquistas.
+
 ## [0.4.0] - 2026-12-12
 
 ### Novidades

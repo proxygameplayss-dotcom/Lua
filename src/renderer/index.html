@@ -2,12 +2,14 @@
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: file: https:; connect-src 'none'; object-src 'none'; base-uri 'none'" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: file: https:; media-src https:; font-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Lua</title>
   <link rel="stylesheet" href="styles.css" />
+  <script src="theme.js"></script>
 </head>
 <body>
+  <div class="app-bg" id="appBg"><div class="glow"></div><div class="art" id="bgArt"></div><canvas id="stars"></canvas></div>
   <div class="app">
     <aside class="sidebar">
       <div class="brand drag">
@@ -28,6 +30,7 @@
       </div>
       <div class="side-footer">
         <button class="update-pill" id="updatePill" hidden></button>
+        <button class="side-profile" id="sideProfile" data-goto="perfil"></button>
         <div class="version" id="version"></div>
       </div>
     </aside>
@@ -68,6 +71,8 @@
   </div>
   <div id="modal" class="modal" hidden></div>
   <div id="toasts" class="toasts"></div>
+  <script src="sounds.js"></script>
+  <script src="settings-view.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
