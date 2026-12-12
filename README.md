@@ -45,10 +45,14 @@ Baixe a versão mais recente na página de **[Releases](https://github.com/proxy
 | Loja | Onde a Lua procura |
 | --- | --- |
 | Steam | Registro do Windows, `libraryfolders.vdf` e `appmanifest_*.acf` de cada biblioteca, além de pastas `SteamLibrary` em todas as unidades |
-| Epic Games | Manifestos em `%ProgramData%\Epic\EpicGamesLauncher\Data\Manifests` |
+| Epic Games | Manifestos em `%ProgramData%\Epic\EpicGamesLauncher\Data\Manifests`, `LauncherInstalled.dat` e pastas `.egstore` de cada jogo em qualquer unidade |
 | GOG | Registro `HKLM\SOFTWARE\WOW6432Node\GOG.com\Games` (abre pelo GOG Galaxy quando instalado) |
 | Battle.net | `%ProgramData%\Battle.net\Agent\product.db` e registro de desinstalação |
 | Xbox / Game Pass | Arquivo `.GamingRoot` de cada unidade, pastas `XboxGames`, `MicrosoftGame.config` e pacotes da Microsoft Store |
+
+**Capas:** Steam e Epic usam a arte do próprio launcher; GOG usa a API pública da GOG; para os demais a Lua procura a capa da Steam pelo nome do jogo e, se não houver, a imagem do artigo na Wikipédia. Sem nenhuma capa, mostra o ícone do jogo.
+
+Se algum jogo não aparecer, abra **Configurações > Diagnóstico da varredura**, clique em **Copiar diagnóstico** e envie junto com o relato.
 
 Tudo é lido localmente. A Lua não pede login em nenhuma loja e não envia seus dados para lugar nenhum; a internet é usada apenas para baixar capas e verificar atualizações.
 

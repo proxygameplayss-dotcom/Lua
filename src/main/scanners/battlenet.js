@@ -31,7 +31,33 @@ const KNOWN = {
   rtro: { name: 'Blizzard Arcade Collection', uri: 'RTRO' },
 };
 
+// Título exato do artigo na Wikipédia em inglês, usado para buscar a capa
+const WIKI = {
+  'Overwatch 2': 'Overwatch 2', 'World of Warcraft': 'World of Warcraft', 'World of Warcraft Classic': 'World of Warcraft Classic',
+  'Diablo III': 'Diablo III', 'Diablo IV': 'Diablo IV', 'Diablo II: Resurrected': 'Diablo II: Resurrected', 'Diablo Immortal': 'Diablo Immortal',
+  'Hearthstone': 'Hearthstone', 'Heroes of the Storm': 'Heroes of the Storm', 'StarCraft II': 'StarCraft II: Wings of Liberty',
+  'StarCraft: Remastered': 'StarCraft: Remastered', 'Warcraft III: Reforged': 'Warcraft III: Reforged', 'Warcraft Rumble': 'Warcraft Rumble',
+  'Call of Duty: Black Ops 4': 'Call of Duty: Black Ops 4', 'Call of Duty: Modern Warfare (2019)': 'Call of Duty: Modern Warfare (2019 video game)',
+  'Call of Duty: Black Ops Cold War': 'Call of Duty: Black Ops Cold War', 'Call of Duty: Vanguard': 'Call of Duty: Vanguard',
+  'Crash Bandicoot 4: It\u2019s About Time': 'Crash Bandicoot 4: It\'s About Time', 'Blizzard Arcade Collection': 'Blizzard Arcade Collection',
+};
+
 const IGNORED = new Set(['agent', 'battle.net', 'bna', 'bts', 'catalogs']);
+
+const BAD_EXE = /(unins|uninstall|crash|setup|redist|vc_?redist|dxsetup|directx|agent|errorreport|bugreport|helper|updater|repair|eac|easyanticheat|battleye|vulkan|dotnet)/i;
+
+/** Procura o executável principal na pasta do jogo (para mostrar o ícone). */
+async function findMainExe(dir) {
+  const exes = [];
+  for (const sub of ['', '_retail_', 'x86_64', '_retail_\\x86_64']) {
+    const d = sub ? path.join(dir, sub) : dir;
+    let entries = [];
+    try { entries = await fs.promises.readdir(d, { withFileTypes: true }); } catch { continue; }
+    for (const e of entries) if (e.isFile() && /\.exe$/i.test(e.name) && !BAD_EXE.test(e.name)) exes.push(path.join(d, e.name));
+    if (exes.length) break;
+  }
+  return exes.find((x) => /launcher/i.test(path.basename(x))) || exes[0] || null;
+}
 
 /** Lê o product.db (protobuf) do agente da Battle.net. */
 function parseProductDb(buf) {
@@ -81,14 +107,15 @@ async function scan(ctx) {
     const reg = uninstall.find((u) => u.InstallLocation && normalize(u.InstallLocation) === normalize(p.installPath));
     const title = known ? known.name : (reg && reg.DisplayName) || path.basename(p.installPath);
     const uriCode = known ? known.uri : p.productCode;
+    // O tamanho do registro da Blizzard não é confiável: a Lua mede a pasta.
     games.set(normalize(p.installPath), makeGame({
       store: 'battlenet',
       storeId: p.uid || p.productCode,
       title,
       installPath: p.installPath,
-      sizeBytes: reg && reg.EstimatedSize ? Number(reg.EstimatedSize) * 1024 : null,
+      executable: await findMainExe(p.installPath),
       launch: uriCode ? { type: 'uri', target: `battlenet://${uriCode}` } : null,
-      extra: { productCode: p.productCode || null },
+      extra: { productCode: p.productCode || null, wikiTitle: WIKI[title] || null },
     }));
   }
 
@@ -106,12 +133,18 @@ async function scan(ctx) {
       storeId: uid,
       title: u.DisplayName || (known && known.name) || uid,
       installPath: u.InstallLocation,
-      sizeBytes: u.EstimatedSize ? Number(u.EstimatedSize) * 1024 : null,
+      executable: await findMainExe(u.InstallLocation),
       launch: known ? { type: 'uri', target: `battlenet://${known.uri}` } : null,
-      extra: {},
+      extra: { wikiTitle: (known && WIKI[known.name]) || null },
     }));
   }
-  return { games: [...games.values()], meta: { productDb: dbPath } };
+  return {
+    games: [...games.values()],
+    meta: { sources: [
+      { label: 'product.db', path: dbPath, found: products.length > 0, count: products.length },
+      { label: 'Registro (desinstalação)', path: 'HKLM\\...\\Uninstall', found: uninstall.length > 0, count: uninstall.length },
+    ] },
+  };
 }
 
-module.exports = { scan, parseProductDb, KNOWN };
+module.exports = { scan, parseProductDb, findMainExe, KNOWN, WIKI };

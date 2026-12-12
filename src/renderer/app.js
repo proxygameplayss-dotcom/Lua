@@ -92,7 +92,10 @@ function placeholderHtml(game) {
   const a = h % 360;
   const b = (a + 40 + (h >> 8) % 60) % 360;
   const style = `background: linear-gradient(150deg, hsl(${a} 55% 42%), hsl(${b} 60% 18%));`;
-  return `<div class="placeholder" style="${style}"><div class="ph-initials">${esc(initials(game.title))}</div><div class="ph-title">${esc(game.title)}</div></div>`;
+  const top = game.icon
+    ? `<img class="ph-icon" alt="" src="${esc(game.icon)}" />`
+    : `<div class="ph-initials">${esc(initials(game.title))}</div>`;
+  return `<div class="placeholder ${game.icon ? 'has-icon' : ''}" style="${style}">${top}<div class="ph-title">${esc(game.title)}</div></div>`;
 }
 
 function coverUrl(src) {
@@ -391,8 +394,23 @@ function renderSettings(view) {
       </div>
       <div class="setting"><div class="txt"><div class="t">Notas de versão</div><div class="d">Veja o que mudou em cada atualização.</div></div><button class="btn small" data-action="whats-new">Novidades</button><button class="btn small ghost" data-action="releases">${ICONS.external} GitHub</button></div>
     </div>
+    ${diagnosticsHtml()}
     ${warns ? `<div class="panel"><h2>Avisos da última varredura</h2><div class="setting"><ul style="margin:0;padding-left:18px;color:var(--muted);line-height:1.6">${warns}</ul></div></div>` : ''}
   </div>`;
+}
+
+function diagnosticsHtml() {
+  const stores = state.library.stores || {};
+  const ids = Object.keys(STORES).filter((id) => stores[id]);
+  if (!ids.length) return '';
+  const rows = ids.map((id) => {
+    const st = stores[id];
+    const sources = (st.meta && st.meta.sources) || [];
+    const list = sources.map((src) => `<li><span class="pill ${src.found ? 'ok' : 'warn'}" style="padding:1px 8px">${src.found ? 'ok' : 'não encontrado'}</span> ${esc(src.label)}${src.found ? `: ${src.count}` : ''}<div class="src-path">${esc(src.path)}</div></li>`).join('');
+    return `<div class="setting diag"><div class="txt"><div class="t store-tag">${storeBadge(id)} <span style="color:var(--muted);font-weight:500">${st.count} ${st.count === 1 ? 'jogo' : 'jogos'}${st.error ? ' · erro na leitura' : ''}</span></div>${list ? `<ul class="src-list">${list}</ul>` : ''}</div></div>`;
+  }).join('');
+  return `<div class="panel"><h2>Diagnóstico da varredura</h2>${rows}
+    <div class="setting"><div class="txt"><div class="t">Algum jogo não apareceu?</div><div class="d">Copie o diagnóstico e envie junto com o relato do problema.</div></div><button class="btn small" data-action="copy-diagnostics">Copiar diagnóstico</button></div></div>`;
 }
 
 /* ---------- detalhes ---------- */
@@ -518,6 +536,7 @@ document.addEventListener('click', async (e) => {
     case 'check-update': state.update = await call(() => api.checkUpdates()) || state.update; render(); break;
     case 'install-update': await call(() => api.installUpdate()); break;
     case 'releases': await call(() => api.openReleases()); break;
+    case 'copy-diagnostics': await call(() => api.copyDiagnostics(), 'Diagnóstico copiado. Cole onde quiser enviar.'); break;
     case 'whats-new':
     case 'whatsNewBtn': await showWhatsNew(true); break;
     case 'updatePill':

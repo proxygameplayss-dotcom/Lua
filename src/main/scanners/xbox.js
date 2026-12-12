@@ -105,10 +105,13 @@ async function scan(ctx) {
     }
   }
 
+  const sources = roots.map((r) => ({ label: 'Pasta de jogos Xbox', path: r, found: true, count: [...games.values()].filter((g) => g.installPath.startsWith(r)).length }));
+  if (!roots.length) sources.push({ label: 'Pasta de jogos Xbox', path: '.GamingRoot / XboxGames', found: false, count: 0 });
   // Pacotes instalados pela Microsoft Store fora das pastas XboxGames
   if (process.platform === 'win32' && ctx.useAppx !== false) {
     try {
       const pkgs = await runPowerShell(APPX_SCRIPT, { timeoutMs: 45000 });
+      sources.push({ label: 'Pacotes da Microsoft Store', path: 'Get-AppxPackage', found: true, count: Array.isArray(pkgs) ? pkgs.length : pkgs ? 1 : 0 });
       for (const p of Array.isArray(pkgs) ? pkgs : pkgs ? [pkgs] : []) {
         const existing = games.get(p.name);
         if (existing) {
@@ -125,7 +128,7 @@ async function scan(ctx) {
       ctx.warn && ctx.warn('xbox', 'Consulta de pacotes da Microsoft Store falhou: ' + e.message);
     }
   }
-  return { games: [...games.values()], meta: { gamingRoots: roots } };
+  return { games: [...games.values()], meta: { sources } };
 }
 
 module.exports = { scan, parseGameConfig, gamingRootsForDrive };

@@ -108,7 +108,8 @@ test('battlenet: lê o product.db e usa nomes conhecidos', async () => {
   assert.deepEqual(Object.keys(byTitle).sort(), ['Hearthstone', 'Novo Jogo da Blizzard', 'Overwatch 2']);
   assert.equal(byTitle['Overwatch 2'].launch.target, 'battlenet://Pro');
   assert.equal(byTitle['Hearthstone'].launch.target, 'battlenet://WTCG');
-  assert.equal(byTitle['Novo Jogo da Blizzard'].sizeBytes, 2048 * 1024);
+  assert.equal(byTitle['Novo Jogo da Blizzard'].sizeBytes, null, 'tamanho do registro da Blizzard é ignorado; a pasta é medida');
+  assert.equal(byTitle['Overwatch 2'].extra.wikiTitle, 'Overwatch 2');
 });
 
 test('xbox: lê .GamingRoot e MicrosoftGame.config', async () => {

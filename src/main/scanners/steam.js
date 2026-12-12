@@ -89,7 +89,9 @@ async function scan(ctx) {
   (ctx.extraLibraries || []).forEach(addLib);
 
   const games = new Map();
+  const sources = [{ label: 'Cliente Steam', path: steamPath || steamCandidates.join(', ') || 'não encontrado no registro', found: Boolean(steamPath), count: libraries.size }];
   for (const lib of libraries.values()) {
+    const before = games.size;
     const steamapps = path.join(lib, 'steamapps');
     for (const e of await listDir(steamapps)) {
       if (!e.isFile() || !/^appmanifest_\d+\.acf$/i.test(e.name)) continue;
@@ -120,8 +122,9 @@ async function scan(ctx) {
         },
       }));
     }
+    sources.push({ label: 'Biblioteca', path: lib, found: await isDir(steamapps), count: games.size - before });
   }
-  return { games: [...games.values()], meta: { clientPath: steamPath, libraries: [...libraries.values()] } };
+  return { games: [...games.values()], meta: { sources } };
 }
 
 module.exports = { scan, parseLibraryFolders, parseAppManifest };

@@ -1,7 +1,7 @@
 'use strict';
 const path = require('path');
 const fs = require('fs');
-const { app, BrowserWindow, ipcMain, shell, net, nativeTheme } = require('electron');
+const { app, BrowserWindow, ipcMain, shell, net, nativeTheme, clipboard } = require('electron');
 const { LibraryStore } = require('./store');
 const { scanAll } = require('./scanners');
 const { quickDriveSignature } = require('./scanners/drives');
@@ -57,9 +57,44 @@ if (!app.requestSingleInstanceLock()) {
   async function computeMissingSizes() {
     const pending = Object.values(store.data.games).filter((g) => g.available !== false && !g.sizeBytes && g.installPath);
     for (const g of pending) {
-      const bytes = await dirSize(g.installPath, { timeoutMs: 90000 });
+      const bytes = await dirSize(g.installPath, { timeoutMs: 180000 });
       if (bytes) { store.setSize(g.installPath, bytes); broadcastLibrary(); }
     }
+  }
+
+  // Ícone do executável: usado quando não há capa para o jogo
+  async function extractIcons() {
+    let changed = false;
+    for (const g of Object.values(store.data.games)) {
+      if (g.store === 'steam' || !g.executable || store.data.icons[g.id] || g.available === false) continue;
+      if (!fs.existsSync(g.executable)) continue;
+      try {
+        const img = await app.getFileIcon(g.executable, { size: 'large' });
+        if (!img.isEmpty()) { store.setIcon(g.id, img.toDataURL()); changed = true; }
+      } catch { /* sem ícone */ }
+    }
+    if (changed) broadcastLibrary();
+  }
+
+  async function findCovers() {
+    await findMissingCovers(Object.values(store.data.games), (u, o) => net.fetch(u, o), {
+      misses: store.data.coverMisses,
+      onCover: (id, art) => { store.setCover(id, art); broadcastLibrary(); },
+      onMiss: (id) => store.setCoverMiss(id),
+    });
+  }
+
+  function diagnosticsText() {
+    const lines = [`Lua ${app.getVersion()} | ${process.platform} ${process.getSystemVersion ? process.getSystemVersion() : ''} | varredura: ${store.data.scannedAt ? new Date(store.data.scannedAt).toISOString() : 'nunca'}`];
+    for (const d of store.data.drives || []) lines.push(`Unidade ${d.id} ${d.label || ''} [${d.category}] livre ${Math.round(d.free / 1e9)}/${Math.round(d.size / 1e9)} GB`);
+    for (const [id, st] of Object.entries(store.data.stores || {})) {
+      lines.push(`${st.name}: ${st.count} jogo(s)${st.error ? ' (ERRO)' : ''}`);
+      for (const src of (st.meta && st.meta.sources) || []) lines.push(`  - ${src.label}: ${src.found ? 'ok' : 'não encontrado'}, ${src.count} | ${src.path}`);
+    }
+    for (const w of store.data.warnings || []) lines.push(`Aviso [${w.store}]: ${w.message}`);
+    const games = Object.values(store.data.games);
+    lines.push(`Capas: ${games.filter((g) => g.cover).length}/${games.length} jogos com capa`);
+    return lines.join('\n');
   }
 
   function runScan() {
@@ -72,9 +107,11 @@ if (!app.requestSingleInstanceLock()) {
         driveSig = await quickDriveSignature();
         broadcastLibrary();
         // Tarefas em segundo plano: capas e tamanhos que faltam
-        findMissingCovers(Object.values(store.data.games), (u, o) => net.fetch(u, o), (id, url) => { store.setCover(id, url); broadcastLibrary(); })
-          .catch(() => {});
-        computeMissingSizes().catch(() => {});
+        (async () => {
+          await extractIcons().catch(() => {});
+          await findCovers().catch(() => {});
+          await computeMissingSizes().catch(() => {});
+        })();
         return store.snapshot();
       } finally {
         scanning = null;
@@ -160,6 +197,7 @@ if (!app.requestSingleInstanceLock()) {
     });
     ipcMain.handle('update:check', () => updater.check({ manual: true }));
     ipcMain.handle('update:install', () => updater.install());
+    ipcMain.handle('app:copyDiagnostics', () => { clipboard.writeText(diagnosticsText()); return true; });
     ipcMain.handle('app:openReleases', () => shell.openExternal(RELEASES_URL));
     ipcMain.handle('app:whatsNew', (_e, force) => {
       const version = app.getVersion();

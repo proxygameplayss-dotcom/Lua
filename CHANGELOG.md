@@ -3,6 +3,22 @@
 Todas as mudanças relevantes da Lua ficam registradas aqui.
 O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e as versões seguem o [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [0.2.0] - 2026-12-12
+
+### Correções
+- **Jogos da Epic Games não apareciam.** A Lua agora procura os jogos da Epic em três fontes independentes: os manifestos do launcher, o arquivo `LauncherInstalled.dat` e as pastas `.egstore` que ficam dentro de cada jogo, em qualquer unidade. Também passou a ler manifestos salvos com BOM ou em UTF-16 e não descarta mais jogos que vêm sem a categoria "games".
+- **Jogos da Battle.net sem capa.** Agora todos os jogos fora da Steam recebem capa (veja Novidades).
+- **Tamanho errado dos jogos da Battle.net** (ex: Warcraft III aparecia com 49 MB). O valor do registro da Blizzard não é confiável; a Lua passa a medir a pasta do jogo.
+
+### Novidades
+- **Capas para todas as lojas:**
+  - Epic Games: capas oficiais lidas do cache do próprio launcher.
+  - Battle.net, Xbox, Epic e GOG: capa vertical da Steam quando o jogo também existe lá, encontrada pelo nome.
+  - Sem capa na Steam: imagem do artigo do jogo na Wikipédia.
+  - Sem nenhuma capa: o cartão mostra o ícone do próprio jogo.
+- **Xbox / Game Pass** passa a usar capas verticais em vez do logo quadrado.
+- **Diagnóstico da varredura** em Configurações: mostra onde a Lua procurou os jogos de cada loja e quantos encontrou. O botão "Copiar diagnóstico" facilita relatar problemas.
+
 ## [0.1.0] - 2026-12-12
 
 Primeira versão pública da Lua. 🌙

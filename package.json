@@ -1,7 +1,7 @@
 {
   "name": "lua",
   "productName": "Lua",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Lua: biblioteca local de jogos que reconhece seus dispositivos de armazenamento e os jogos da Steam, Epic Games, GOG, Battle.net e Xbox.",
   "main": "src/main/main.js",
   "author": "proxygameplayss-dotcom",

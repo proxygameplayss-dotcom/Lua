@@ -21,6 +21,7 @@ contextBridge.exposeInMainWorld('lua', {
   checkUpdates: () => ipcRenderer.invoke('update:check'),
   installUpdate: () => ipcRenderer.invoke('update:install'),
   openReleases: () => ipcRenderer.invoke('app:openReleases'),
+  copyDiagnostics: () => ipcRenderer.invoke('app:copyDiagnostics'),
   getWhatsNew: (force) => ipcRenderer.invoke('app:whatsNew', Boolean(force)),
   onLibrary: on('library:updated'),
   onScanState: on('scan:state'),

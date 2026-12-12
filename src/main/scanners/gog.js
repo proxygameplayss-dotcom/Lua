@@ -43,7 +43,10 @@ async function scan(ctx) {
     const g = toGame(entry, { galaxyClient, uninstall: reg.uninstall });
     if (g) games.push(g);
   }
-  return { games, meta: { galaxyClient } };
+  return { games, meta: { sources: [
+    { label: 'Registro GOG.com\\Games', path: 'HKLM\\SOFTWARE\\WOW6432Node\\GOG.com\\Games', found: (reg.gog || []).length > 0, count: games.length },
+    { label: 'GOG Galaxy', path: galaxyClient || 'não instalado', found: Boolean(galaxyClient), count: 0 },
+  ] } };
 }
 
 module.exports = { scan, toGame };

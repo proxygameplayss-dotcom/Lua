@@ -16,6 +16,17 @@ const DEFAULT_SETTINGS = {
  * como "indisponíveis"; jogos de unidades presentes que sumiram foram
  * desinstalados e saem da lista.
  */
+const ART_VERSION = 2; // aumentar quando a busca de capas mudar, para tentar de novo
+
+/** Aplica a capa encontrada na internet, mantendo a capa local como reserva. */
+function applyArt(game, art) {
+  if (!art) return game;
+  const a = typeof art === 'string' ? { cover: art, fallbacks: [] } : art;
+  if (!a.cover) return game;
+  const local = game.cover && !/^https?:/i.test(game.cover) ? [game.cover] : [];
+  return { ...game, cover: a.cover, coverFallbacks: [...(a.fallbacks || []), ...local] };
+}
+
 function reconcile(previousGames, scan, { sizes = {}, covers = {} } = {}) {
   const presentDrives = new Set((scan.drives || []).map((d) => d.id));
   const seen = new Set();
@@ -25,8 +36,8 @@ function reconcile(previousGames, scan, { sizes = {}, covers = {} } = {}) {
     const prev = previousGames[g.id];
     const merged = { ...g, available: true, firstSeen: (prev && prev.firstSeen) || scan.scannedAt };
     if (!merged.sizeBytes && g.installPath && sizes[g.installPath]) merged.sizeBytes = sizes[g.installPath];
-    if (!merged.cover && covers[g.id]) merged.cover = covers[g.id];
-    games.push(merged);
+    const art = covers[g.id];
+    games.push(art && (g.store !== 'steam') && !(g.cover && /^https?:/i.test(g.cover)) ? applyArt(merged, art) : merged);
   }
   for (const prev of Object.values(previousGames)) {
     if (seen.has(prev.id)) continue;
@@ -38,10 +49,17 @@ function reconcile(previousGames, scan, { sizes = {}, covers = {} } = {}) {
 class LibraryStore {
   constructor(dir) {
     this.file = path.join(dir, 'library.json');
-    this.data = { games: {}, user: {}, sizes: {}, covers: {}, settings: { ...DEFAULT_SETTINGS }, drives: [], stores: {}, warnings: [], scannedAt: null, lastSeenVersion: null };
+    this.data = { games: {}, user: {}, sizes: {}, covers: {}, coverMisses: {}, icons: {}, artVersion: ART_VERSION, settings: { ...DEFAULT_SETTINGS }, drives: [], stores: {}, warnings: [], scannedAt: null, lastSeenVersion: null };
     try {
       const raw = JSON.parse(fs.readFileSync(this.file, 'utf8'));
       this.data = { ...this.data, ...raw, settings: { ...DEFAULT_SETTINGS, ...(raw.settings || {}) } };
+      if (this.data.artVersion !== ART_VERSION) {
+        // nova forma de buscar capas: esquece as tentativas antigas
+        this.data.coverMisses = {};
+        this.data.artVersion = ART_VERSION;
+      }
+      this.data.coverMisses = this.data.coverMisses || {};
+      this.data.icons = this.data.icons || {};
     } catch { /* primeira execução */ }
     this._timer = null;
   }
@@ -80,9 +98,21 @@ class LibraryStore {
     this.save();
   }
 
-  setCover(id, url) {
-    this.data.covers[id] = url;
-    if (this.data.games[id] && !this.data.games[id].cover) this.data.games[id].cover = url;
+  setCover(id, art) {
+    const value = { cover: art.cover, fallbacks: art.fallbacks || [], source: art.source || null };
+    this.data.covers[id] = value;
+    delete this.data.coverMisses[id];
+    if (this.data.games[id]) this.data.games[id] = applyArt(this.data.games[id], value);
+    this.save();
+  }
+
+  setCoverMiss(id) {
+    this.data.coverMisses[id] = Date.now();
+    this.save();
+  }
+
+  setIcon(id, dataUrl) {
+    this.data.icons[id] = dataUrl;
     this.save();
   }
 
@@ -108,7 +138,7 @@ class LibraryStore {
   snapshot() {
     const games = Object.values(this.data.games).map((g) => {
       const u = this.data.user[g.id] || {};
-      return { ...g, favorite: Boolean(u.favorite), hidden: Boolean(u.hidden), lastLaunched: u.lastLaunched || null, launchCount: u.launchCount || 0 };
+      return { ...g, icon: this.data.icons[g.id] || null, favorite: Boolean(u.favorite), hidden: Boolean(u.hidden), lastLaunched: u.lastLaunched || null, launchCount: u.launchCount || 0 };
     });
     return {
       games,
@@ -121,4 +151,4 @@ class LibraryStore {
   }
 }
 
-module.exports = { LibraryStore, reconcile, DEFAULT_SETTINGS };
+module.exports = { LibraryStore, reconcile, applyArt, DEFAULT_SETTINGS };
