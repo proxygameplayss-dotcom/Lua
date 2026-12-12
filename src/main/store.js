@@ -35,7 +35,13 @@ function reconcile(previousGames, scan, { sizes = {}, covers = {} } = {}) {
     seen.add(g.id);
     const prev = previousGames[g.id];
     const merged = { ...g, available: true, firstSeen: (prev && prev.firstSeen) || scan.scannedAt };
-    if (!merged.sizeBytes && g.installPath && sizes[g.installPath]) merged.sizeBytes = sizes[g.installPath];
+    if (!merged.sizeBytes && g.installPath && sizes[g.installPath]) {
+      const sz = sizes[g.installPath];
+      merged.sizeBytes = typeof sz === 'number' ? sz : sz.bytes;
+      merged.sizeMeasuredAt = typeof sz === 'number' ? 0 : sz.at; // formato antigo: medir de novo
+    } else if (!merged.sizeBytes) {
+      merged.sizeMeasuredAt = null;
+    }
     const art = covers[g.id];
     games.push(art && (g.store !== 'steam') && !(g.cover && /^https?:/i.test(g.cover)) ? applyArt(merged, art) : merged);
   }
@@ -93,9 +99,18 @@ class LibraryStore {
   }
 
   setSize(installPath, bytes) {
-    this.data.sizes[installPath] = bytes;
-    for (const g of Object.values(this.data.games)) if (g.installPath === installPath && !g.sizeBytes) g.sizeBytes = bytes;
+    const at = Date.now();
+    this.data.sizes[installPath] = { bytes, at };
+    for (const g of Object.values(this.data.games)) {
+      if (g.installPath === installPath && (!g.sizeBytes || g.sizeMeasuredAt !== undefined)) { g.sizeBytes = bytes; g.sizeMeasuredAt = at; }
+    }
     this.save();
+  }
+
+  /** Jogos cujo tamanho a Lua precisa medir: sem tamanho, ou medidos há mais de um dia. */
+  gamesToMeasure(maxAgeMs = 24 * 3600 * 1000) {
+    return Object.values(this.data.games).filter((g) => g.available !== false && g.installPath
+      && (!g.sizeBytes || (g.sizeMeasuredAt !== undefined && Date.now() - (g.sizeMeasuredAt || 0) > maxAgeMs)));
   }
 
   setCover(id, art) {

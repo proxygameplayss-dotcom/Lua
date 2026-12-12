@@ -54,10 +54,16 @@ function searchQuery(title) {
   return String(title).replace(/[™®©]/g, '').replace(/\([^)]*\)/g, ' ').replace(/\s+/g, ' ').trim();
 }
 
-async function fetchJson(fetchFn, url) {
-  const res = await fetchFn(url, { headers: { Accept: 'application/json', 'Api-User-Agent': 'Lua-Game-Library/0.2' } });
-  if (!res.ok) throw new Error('HTTP ' + res.status);
-  return res.json();
+async function fetchJson(fetchFn, url, timeoutMs = 12000) {
+  const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+  const timer = setTimeout(() => ctrl && ctrl.abort(), timeoutMs);
+  try {
+    const res = await fetchFn(url, { headers: { Accept: 'application/json', 'Api-User-Agent': 'Lua-Game-Library/0.3' }, signal: ctrl ? ctrl.signal : undefined });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    return await res.json();
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 function steamArt(appid) {

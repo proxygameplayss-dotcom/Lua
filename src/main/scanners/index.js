@@ -8,6 +8,8 @@ const epic = require('./epic');
 const gog = require('./gog');
 const battlenet = require('./battlenet');
 const xbox = require('./xbox');
+const rockstar = require('./rockstar');
+const { normalize } = require('../lib/paths');
 
 const STORES = {
   steam: { name: 'Steam', scanner: steam },
@@ -15,6 +17,7 @@ const STORES = {
   gog: { name: 'GOG', scanner: gog },
   battlenet: { name: 'Battle.net', scanner: battlenet },
   xbox: { name: 'Xbox', scanner: xbox },
+  rockstar: { name: 'Rockstar Games', scanner: rockstar },
 };
 
 // Pastas comuns de bibliotecas Steam em outras unidades (inclusive HDs externos)
@@ -71,10 +74,21 @@ async function scanAll({ env = process.env, deepDriveScan = true, deps = {} } = 
     }
   });
 
-  const mounts = driveList.map((d) => d.root);
-  for (const g of games) g.drive = driveOf(g.installPath, mounts);
+  // O mesmo jogo pode aparecer em duas lojas (ex: GTA V da Steam também fica
+  // no registro da Rockstar). Fica a loja que vem primeiro na lista STORES.
+  const unique = [];
+  const seenPaths = new Set();
+  for (const g of games) {
+    const p = g.installPath ? normalize(g.installPath) : null;
+    if (p && seenPaths.has(p)) { if (stores[g.store]) stores[g.store].count--; continue; }
+    if (p) seenPaths.add(p);
+    unique.push(g);
+  }
 
-  return { games, drives: driveList, stores, warnings, scannedAt: Date.now(), durationMs: Date.now() - started };
+  const mounts = driveList.map((d) => d.root);
+  for (const g of unique) g.drive = driveOf(g.installPath, mounts);
+
+  return { games: unique, drives: driveList, stores, warnings, scannedAt: Date.now(), durationMs: Date.now() - started };
 }
 
 module.exports = { scanAll, STORES, findSteamLibrariesOnDrives };

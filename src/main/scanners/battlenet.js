@@ -5,6 +5,7 @@ const pb = require('../lib/protobuf');
 const { exists } = require('../lib/fsutil');
 const { normalize } = require('../lib/paths');
 const { makeGame } = require('./game');
+const { findMainExe: findExe } = require('../lib/exe');
 
 // Chave: uid ou código do produto (minúsculo). uri: código usado em battlenet://
 const KNOWN = {
@@ -44,19 +45,25 @@ const WIKI = {
 
 const IGNORED = new Set(['agent', 'battle.net', 'bna', 'bts', 'catalogs']);
 
-const BAD_EXE = /(unins|uninstall|crash|setup|redist|vc_?redist|dxsetup|directx|agent|errorreport|bugreport|helper|updater|repair|eac|easyanticheat|battleye|vulkan|dotnet)/i;
-
-/** Procura o executável principal na pasta do jogo (para mostrar o ícone). */
 async function findMainExe(dir) {
-  const exes = [];
-  for (const sub of ['', '_retail_', 'x86_64', '_retail_\\x86_64']) {
-    const d = sub ? path.join(dir, sub) : dir;
-    let entries = [];
-    try { entries = await fs.promises.readdir(d, { withFileTypes: true }); } catch { continue; }
-    for (const e of entries) if (e.isFile() && /\.exe$/i.test(e.name) && !BAD_EXE.test(e.name)) exes.push(path.join(d, e.name));
-    if (exes.length) break;
+  return findExe(dir, { prefer: [/launcher/i], subdirs: ['', '_retail_', 'x86_64', '_retail_\\x86_64'] });
+}
+
+/**
+ * Junta entradas que apontam para a mesma instalação (mesma pasta ou uma
+ * dentro da outra). Fica a primeira, que vem do product.db.
+ */
+function dedupeNested(list) {
+  const kept = [];
+  for (const g of list) {
+    const p = normalize(g.installPath);
+    const dup = kept.find((k) => {
+      const q = normalize(k.installPath);
+      return p === q || p.startsWith(q + '\\') || q.startsWith(p + '\\');
+    });
+    if (!dup) kept.push(g);
   }
-  return exes.find((x) => /launcher/i.test(path.basename(x))) || exes[0] || null;
+  return kept;
 }
 
 /** Lê o product.db (protobuf) do agente da Battle.net. */
@@ -139,7 +146,7 @@ async function scan(ctx) {
     }));
   }
   return {
-    games: [...games.values()],
+    games: dedupeNested([...games.values()]),
     meta: { sources: [
       { label: 'product.db', path: dbPath, found: products.length > 0, count: products.length },
       { label: 'Registro (desinstalação)', path: 'HKLM\\...\\Uninstall', found: uninstall.length > 0, count: uninstall.length },
@@ -147,4 +154,4 @@ async function scan(ctx) {
   };
 }
 
-module.exports = { scan, parseProductDb, findMainExe, KNOWN, WIKI };
+module.exports = { scan, parseProductDb, findMainExe, dedupeNested, KNOWN, WIKI };

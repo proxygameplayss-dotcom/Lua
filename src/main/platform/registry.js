@@ -30,6 +30,10 @@ foreach ($p in @('HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall',
                  'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall')) {
   $uninstall += @(Read-Props $p $uninstallNames | Where-Object { $_.DisplayName })
 }
+$rockstar = @()
+foreach ($base in @('HKLM:\SOFTWARE\WOW6432Node\Rockstar Games', 'HKLM:\SOFTWARE\Rockstar Games')) {
+  $rockstar += @(Read-Props $base @('InstallFolder','InstallFolderEpic','InstallFolderEgs','InstallFolderSteam','InstallLocation'))
+}
 $result = [ordered]@{
   steam = [ordered]@{
     steamPath   = Read-Value 'HKCU:\Software\Valve\Steam' 'SteamPath'
@@ -39,6 +43,8 @@ $result = [ordered]@{
   galaxyClient = Read-Value 'HKLM:\SOFTWARE\WOW6432Node\GOG.com\GalaxyClient\paths' 'client'
   epicLauncher = Read-Value 'HKLM:\SOFTWARE\WOW6432Node\Epic Games\EpicGamesLauncher' 'AppDataPath'
   uninstall = $uninstall
+  rockstar = $rockstar
+  rockstarLauncher = Read-Value 'HKLM:\SOFTWARE\WOW6432Node\Rockstar Games\Launcher' 'InstallFolder'
 }
 ConvertTo-Json -InputObject $result -Depth 5 -Compress
 `;
@@ -52,6 +58,8 @@ async function readRegistrySnapshot() {
     galaxyClient: (data && data.galaxyClient) || null,
     epicLauncher: (data && data.epicLauncher) || null,
     uninstall: arr(data && data.uninstall),
+    rockstar: arr(data && data.rockstar),
+    rockstarLauncher: (data && data.rockstarLauncher) || null,
   };
 }
 

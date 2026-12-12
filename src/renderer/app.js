@@ -9,6 +9,7 @@ const STORES = {
   gog: { name: 'GOG', color: 'var(--gog)' },
   battlenet: { name: 'Battle.net', color: 'var(--battlenet)' },
   xbox: { name: 'Xbox', color: 'var(--xbox)' },
+  rockstar: { name: 'Rockstar Games', color: 'var(--rockstar)' },
 };
 
 const CATEGORY = {
@@ -261,7 +262,7 @@ function renderLibrary(view) {
     const nonWin = state.info.platform && state.info.platform !== 'win32';
     view.innerHTML = html + `<div class="empty"><img class="moon" src="assets/icon.svg" alt="" />
       <h2>${state.scanning ? 'Procurando seus jogos…' : 'Nenhum jogo encontrado ainda'}</h2>
-      <p>${nonWin ? 'A Lua procura jogos das lojas para Windows. Neste sistema a varredura encontra apenas as unidades.' : 'A Lua procura jogos instalados pela Steam, Epic Games, GOG, Battle.net e Xbox em todas as unidades conectadas, inclusive HDs externos e pendrives.'}</p>
+      <p>${nonWin ? 'A Lua procura jogos das lojas para Windows. Neste sistema a varredura encontra apenas as unidades.' : 'A Lua procura jogos instalados pela Steam, Epic Games, GOG, Battle.net, Xbox e Rockstar Games em todas as unidades conectadas, inclusive HDs externos e pendrives.'}</p>
       ${state.scanning ? '' : '<button class="btn primary" data-action="scan">Procurar jogos agora</button>'}</div>`;
     return;
   }
@@ -424,7 +425,7 @@ function openDetail(id) {
     ['Loja', `<span class="store-tag">${storeBadge(g.store)}</span>`],
     ['Status', offline ? '<span class="pill warn">Unidade desconectada</span>' : g.extra && g.extra.updating ? '<span class="pill">Atualização pendente</span>' : '<span class="pill ok">Instalado</span>'],
     ['Unidade', esc(driveLabel(g.drive))],
-    ['Tamanho', esc(formatBytes(g.sizeBytes))],
+    ['Tamanho', `${esc(formatBytes(g.sizeBytes))}${g.sizeMeasuredAt !== undefined && g.sizeBytes ? ' <span style="color:var(--faint)">(medido na pasta)</span>' : g.sizeMeasuredAt !== undefined ? ' <span style="color:var(--faint)">(medindo…)</span>' : ''}`],
     ['Pasta', esc(g.installPath || 'n/d')],
     ['Último acesso', esc(timeAgo(Math.max(g.lastLaunched || 0, g.lastPlayed || 0) || null))],
     ['Aberto pela Lua', `${g.launchCount || 0} ${g.launchCount === 1 ? 'vez' : 'vezes'}`],

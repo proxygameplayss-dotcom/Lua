@@ -7,7 +7,7 @@
 <p align="center">
   <b>Sua biblioteca de jogos local.</b><br/>
   Reconhece seus dispositivos de armazenamento e reúne em um só lugar os jogos instalados da<br/>
-  <b>Steam</b>, <b>Epic Games</b>, <b>GOG</b>, <b>Battle.net</b> e <b>Xbox / Game Pass</b>.
+  <b>Steam</b>, <b>Epic Games</b>, <b>GOG</b>, <b>Battle.net</b>, <b>Xbox / Game Pass</b> e <b>Rockstar Games</b>.
 </p>
 
 <p align="center">
@@ -45,9 +45,10 @@ Baixe a versão mais recente na página de **[Releases](https://github.com/proxy
 | Loja | Onde a Lua procura |
 | --- | --- |
 | Steam | Registro do Windows, `libraryfolders.vdf` e `appmanifest_*.acf` de cada biblioteca, além de pastas `SteamLibrary` em todas as unidades |
-| Epic Games | Manifestos em `%ProgramData%\Epic\EpicGamesLauncher\Data\Manifests`, `LauncherInstalled.dat` e pastas `.egstore` de cada jogo em qualquer unidade |
+| Epic Games | Manifestos em `%ProgramData%\Epic\EpicGamesLauncher\Data\Manifests`, `LauncherInstalled.dat` e pastas `.egstore` de cada jogo em qualquer pasta das unidades (funciona até sem o launcher instalado) |
 | GOG | Registro `HKLM\SOFTWARE\WOW6432Node\GOG.com\Games` (abre pelo GOG Galaxy quando instalado) |
 | Battle.net | `%ProgramData%\Battle.net\Agent\product.db` e registro de desinstalação |
+| Rockstar Games | Registro `HKLM\SOFTWARE\WOW6432Node\Rockstar Games` e entradas de desinstalação da Rockstar |
 | Xbox / Game Pass | Arquivo `.GamingRoot` de cada unidade, pastas `XboxGames`, `MicrosoftGame.config` e pacotes da Microsoft Store |
 
 **Capas:** Steam e Epic usam a arte do próprio launcher; GOG usa a API pública da GOG; para os demais a Lua procura a capa da Steam pelo nome do jogo e, se não houver, a imagem do artigo na Wikipédia. Sem nenhuma capa, mostra o ícone do jogo.

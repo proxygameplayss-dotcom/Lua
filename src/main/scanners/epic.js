@@ -4,6 +4,7 @@ const path = require('path');
 const { isDir, listDir, exists } = require('../lib/fsutil');
 const { normalize } = require('../lib/paths');
 const { makeGame } = require('./game');
+const { findMainExe } = require('../lib/exe');
 
 /**
  * A Epic guarda os jogos instalados em três lugares diferentes. A Lua lê
@@ -80,23 +81,49 @@ function parseCatalogCache(buf) {
 // Pastas onde a Epic costuma instalar jogos, em qualquer unidade
 const EPIC_FOLDERS = ['Program Files\\Epic Games', 'Program Files (x86)\\Epic Games', 'Epic Games', 'Games\\Epic Games', 'Jogos\\Epic Games', 'Games', 'Jogos'];
 
+// Pastas do sistema que nunca têm jogos (não vale a pena varrer)
+const SKIP_DIRS = /^(\$.*|windows|programdata|users|recovery|perflogs|system volume information|config\.msi|msocache|intel|amd|nvidia|drivers|onedrivetemp|appdata|windowsapps|wpsystem|xboxgames|steamlibrary|steamapps)$/i;
+
+async function readMancpn(gameDir, folderName) {
+  const eg = path.join(gameDir, '.egstore');
+  if (!(await isDir(eg))) return [];
+  const out = [];
+  for (const f of await listDir(eg)) {
+    if (!f.isFile() || !/\.mancpn$/i.test(f.name)) continue;
+    const j = await readJson(path.join(eg, f.name));
+    if (j && j.AppName) out.push({ ...j, InstallLocation: gameDir, folderName });
+  }
+  return out;
+}
+
+/**
+ * Procura pastas .egstore (que a Epic cria dentro de cada jogo) nas pastas
+ * comuns e em todas as pastas de cada unidade, até dois níveis de profundidade.
+ * Encontra jogos mesmo sem o Epic Games Launcher instalado.
+ */
 async function findEgstoreGames(drives) {
   const out = [];
+  const visited = new Set();
+  const visit = async (gameDir, name) => {
+    const k = gameDir.toLowerCase();
+    if (visited.has(k)) return;
+    visited.add(k);
+    out.push(...(await readMancpn(gameDir, name)));
+  };
   for (const d of drives || []) {
     if (d.kind === 'network' || d.kind === 'optical') continue;
     for (const rel of EPIC_FOLDERS) {
       const base = path.join(d.root, rel);
       if (!(await isDir(base))) continue;
-      for (const e of await listDir(base)) {
-        if (!e.isDirectory()) continue;
-        const gameDir = path.join(base, e.name);
-        const eg = path.join(gameDir, '.egstore');
-        if (!(await isDir(eg))) continue;
-        for (const f of await listDir(eg)) {
-          if (!f.isFile() || !/\.mancpn$/i.test(f.name)) continue;
-          const j = await readJson(path.join(eg, f.name));
-          if (j && j.AppName) out.push({ ...j, InstallLocation: gameDir, folderName: e.name });
-        }
+      for (const e of await listDir(base)) if (e.isDirectory()) await visit(path.join(base, e.name), e.name);
+    }
+    for (const e1 of await listDir(d.root)) {
+      if (!e1.isDirectory() || SKIP_DIRS.test(e1.name)) continue;
+      const lvl1 = path.join(d.root, e1.name);
+      await visit(lvl1, e1.name);
+      for (const e2 of await listDir(lvl1)) {
+        if (!e2.isDirectory() || SKIP_DIRS.test(e2.name) || e2.name.startsWith('.')) continue;
+        await visit(path.join(lvl1, e2.name), e2.name);
       }
     }
   }
@@ -166,7 +193,7 @@ async function scan(ctx) {
     entries.set(it.AppName, it);
     egCount++;
   }
-  sources.push({ label: 'Pastas .egstore nas unidades', path: EPIC_FOLDERS.join(', '), found: true, count: egCount });
+  sources.push({ label: 'Pastas .egstore nas unidades', path: 'todas as pastas de cada unidade (até 2 níveis)', found: true, count: egCount });
 
   // Cache do catálogo: capas e nomes oficiais
   let catalog = new Map();
@@ -184,18 +211,25 @@ async function scan(ctx) {
     if (!prev || (m.fromManifest && !prev.fromManifest)) byLocation.set(k, m);
   }
 
+  // Sem o Epic Games Launcher, o link com:// não funciona: abre pelo executável
+  const launcherInstalled = sources.some((x) => (x.label === 'Manifestos' || x.label === 'LauncherInstalled.dat') && x.found) || Boolean(ctx.registry && ctx.registry.epicLauncher);
+  sources.push({ label: 'Epic Games Launcher', path: launcherInstalled ? 'instalado' : 'não instalado: jogos abrem pelo executável', found: launcherInstalled, count: 0 });
+
   const games = [];
   for (const m of byLocation.values()) {
     const cat = m.CatalogItemId ? catalog.get(m.CatalogItemId) : null;
     const title = m.DisplayName || (cat && cat.title) || m.folderName || path.basename(m.InstallLocation) || m.AppName;
+    let exe = m.LaunchExecutable ? path.join(m.InstallLocation, m.LaunchExecutable) : null;
+    if (!exe && !launcherInstalled) exe = await findMainExe(m.InstallLocation, { prefer: [/^play/i, /launcher/i] });
+    const launch = launcherInstalled || !exe ? { type: 'uri', target: launchUri(m) } : { type: 'exe', target: exe, cwd: m.InstallLocation };
     games.push(makeGame({
       store: 'epic',
       storeId: m.AppName,
       title,
       installPath: m.InstallLocation,
       sizeBytes: m.InstallSize,
-      executable: m.LaunchExecutable ? path.join(m.InstallLocation, m.LaunchExecutable) : null,
-      launch: { type: 'uri', target: launchUri(m) },
+      executable: exe,
+      launch,
       cover: cat && cat.cover ? cat.cover : null,
       extra: { version: m.AppVersionString || null, namespace: m.CatalogNamespace || null },
     }));

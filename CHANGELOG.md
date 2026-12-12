@@ -3,6 +3,20 @@
 Todas as mudanças relevantes da Lua ficam registradas aqui.
 O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e as versões seguem o [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [0.3.0] - 2026-12-12
+
+### Novidades
+- **Rockstar Games Launcher:** nova loja na Lua. GTA V, Red Dead Redemption 2 e outros jogos da Rockstar são reconhecidos pelo registro do Windows e abertos pelo próprio jogo (ex: `PlayGTAV.exe`).
+- **Jogos da Epic sem o launcher instalado:** a Lua agora procura as pastas `.egstore` em todas as pastas de cada unidade (até dois níveis, ex: `D:\GTA V` ou `D:\Jogos\GTA V`), não só nas pastas padrão. Se o Epic Games Launcher não estiver instalado, esses jogos abrem direto pelo executável.
+- **Diagnóstico mais completo:** o texto de "Copiar diagnóstico" agora lista cada jogo com pasta, tamanho e se o tamanho veio da loja ou foi medido.
+- Nos detalhes do jogo, o tamanho mostra "(medido na pasta)" quando foi medido pela Lua.
+
+### Correções
+- **Tamanho do Warcraft III:** a Battle.net registrava a mesma instalação duas vezes ("Warcraft III Legacy" e "Warcraft III: Reforged"), e o tamanho era somado em dobro. Entradas da mesma pasta (ou de uma pasta dentro da outra) agora viram um jogo só.
+- **Tamanhos medidos ficavam desatualizados:** a Lua mede de novo, uma vez por dia, os jogos cujo tamanho não vem da loja. Medições antigas (incluindo as erradas da versão anterior) são refeitas.
+- A medição de tamanho não espera mais a busca de capas terminar, e a busca de capas não trava mais se um site demorar a responder.
+- O mesmo jogo encontrado em duas lojas (ex: GTA V da Steam que também aparece no registro da Rockstar) aparece uma vez só, na loja de origem.
+
 ## [0.2.0] - 2026-12-12
 
 ### Correções
