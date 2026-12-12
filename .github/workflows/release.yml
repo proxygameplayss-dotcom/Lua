@@ -1,14 +1,14 @@
 name: Release
 
-# Publica uma nova versão sempre que uma tag "vX.Y.Z" é enviada.
+# Publica uma nova versão quando:
+# - chega ao main um package.json com uma versão que ainda não tem release
+#   (a tag vX.Y.Z é criada automaticamente), ou
+# - uma tag "vX.Y.Z" é enviada manualmente.
 on:
   push:
+    branches: [main]
     tags: ['v*.*.*']
   workflow_dispatch:
-    inputs:
-      tag:
-        description: 'Tag já existente para (re)publicar, ex: v0.1.0'
-        required: true
 
 permissions:
   contents: write
@@ -17,40 +17,54 @@ jobs:
   release:
     runs-on: windows-latest
     env:
-      TAG: ${{ github.event.inputs.tag || github.ref_name }}
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
     steps:
       - uses: actions/checkout@v4
-        with:
-          ref: ${{ github.event.inputs.tag || github.ref }}
+
+      - name: Descobrir a versão
+        id: version
+        shell: bash
+        run: |
+          TAG="v$(node -p "require('./package.json').version")"
+          echo "TAG=$TAG" >> "$GITHUB_ENV"
+          if [ "${{ github.ref_type }}" != "tag" ] && gh release view "$TAG" >/dev/null 2>&1; then
+            echo "A release $TAG já existe; nada a publicar."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          fi
 
       - uses: actions/setup-node@v4
+        if: steps.version.outputs.skip != 'true'
         with:
           node-version: 22
           cache: npm
 
       - run: npm ci
+        if: steps.version.outputs.skip != 'true'
 
       - name: Testes
+        if: steps.version.outputs.skip != 'true'
         run: npm test
 
       - name: Conferir versão da tag
+        if: steps.version.outputs.skip != 'true' && github.ref_type == 'tag'
         shell: bash
         run: |
-          PKG="v$(node -p "require('./package.json').version")"
-          if [ "$PKG" != "$TAG" ]; then
-            echo "::error::A tag $TAG não corresponde à versão do package.json ($PKG)."
+          if [ "${{ github.ref_name }}" != "$TAG" ]; then
+            echo "::error::A tag ${{ github.ref_name }} não corresponde à versão do package.json ($TAG)."
             exit 1
           fi
 
       - name: Gerar instalador e versão portátil
+        if: steps.version.outputs.skip != 'true'
         run: npx electron-builder --win --publish never
 
       - name: Notas da versão
+        if: steps.version.outputs.skip != 'true'
         shell: bash
         run: node scripts/release-notes.js "$TAG" > release-notes.md
 
       - name: Publicar release no GitHub
+        if: steps.version.outputs.skip != 'true'
         shell: bash
         run: |
           VERSION="${TAG#v}"
@@ -60,5 +74,5 @@ jobs:
             gh release upload "$TAG" "${FILES[@]}" --clobber
             gh release edit "$TAG" --notes-file release-notes.md
           else
-            gh release create "$TAG" "${FILES[@]}" --title "Lua $TAG" --notes-file release-notes.md --verify-tag
+            gh release create "$TAG" "${FILES[@]}" --title "Lua $TAG" --notes-file release-notes.md --target "$GITHUB_SHA"
           fi

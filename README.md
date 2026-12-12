@@ -80,9 +80,9 @@ test/                testes com arquivos simulados de cada loja
 O ciclo é o mesmo de qualquer projeto profissional:
 
 1. Registre as mudanças no topo do [`CHANGELOG.md`](CHANGELOG.md), em uma nova seção `## [x.y.z] - AAAA-MM-DD`, separando em **Novidades**, **Melhorias** e **Correções**.
-2. Atualize a versão: `npm version patch` (correções), `npm version minor` (novidades) ou `npm version major` (mudanças grandes). Isso cria o commit e a tag `vX.Y.Z`.
-3. Envie: `git push --follow-tags`.
-4. O workflow **Release** roda os testes, gera o instalador no Windows e publica a release com as notas tiradas do changelog.
+2. Atualize a versão: `npm version patch --no-git-tag-version` (correções), `minor` (novidades) ou `major` (mudanças grandes).
+3. Leve as mudanças para o ramo `main` (direto ou por pull request).
+4. O workflow **Release** percebe a versão nova, roda os testes, gera o instalador no Windows, cria a tag `vX.Y.Z` e publica a release com as notas tiradas do changelog.
 5. Quem já tem a Lua instalada recebe a atualização automaticamente e vê a janela de **Novidades** ao reiniciar.
 
 Veja o [histórico de versões](CHANGELOG.md).
