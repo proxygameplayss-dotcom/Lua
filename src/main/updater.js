@@ -18,6 +18,8 @@ function createUpdater({ send, getSettings }) {
   if (app.isPackaged) {
     try {
       autoUpdater = require('electron-updater').autoUpdater;
+      // Endereço explícito: funciona também na versão portátil, que não traz app-update.yml
+      autoUpdater.setFeedURL({ provider: 'github', owner: 'proxygameplayss-dotcom', repo: 'Lua', releaseType: 'release' });
       autoUpdater.autoDownload = !isPortable;
       autoUpdater.autoInstallOnAppQuit = true;
       autoUpdater.on('checking-for-update', () => emit({ state: 'checking', message: null }));
