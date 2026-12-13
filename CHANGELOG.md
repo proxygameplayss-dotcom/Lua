@@ -3,6 +3,41 @@
 Todas as mudanças relevantes da Lua ficam registradas aqui.
 O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e as versões seguem o [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [0.6.0] - 2026-12-13
+
+### Novidades
+- **Menu novo, minimalista:** Biblioteca, Descobrir e Configurações, um embaixo do outro. A seção Dispositivos saiu da barra lateral e agora fica em Configurações > Dispositivos.
+- **Ícones das lojas animados:** Steam, Epic Games, GOG, Battle.net, Xbox e Rockstar ganharam ícones novos, minimalistas, que se mexem ao passar o mouse e na loja escolhida.
+- **Ícone da Lua no topo da barra lateral,** que muda com o tema: no Eclipse a lua fica escura com a coroa dourada, na Lua Azul fica azul, na Lua de Sangue fica vermelha e assim por diante. O mesmo ícone vai para a barra de tarefas e para a bandeja do Windows.
+- **Cor da Lua** em Personalização > Cores, ao lado das outras cores, e a fase da lua do ícone (do tema, cheia, gibosa, crescente, fina ou eclipse).
+- **Descobrir:** jogos em alta na Steam (mais vendidos e lançamentos), na GOG, os grátis da Epic Games (os da semana e os próximos) e o catálogo da Battle.net.
+  - **Sugestões da Lua:** uma IA leve que roda no seu computador. Ela aprende com os gêneros dos jogos da sua biblioteca (mais peso para os que você mais joga, favorita e jogou há pouco), com os gêneros que você escolher e com cada "Curti" e "Não curti". Cada sugestão diz o motivo, como "Porque você joga Stardew Valley", e o quanto combina com você.
+  - **Gêneros que você curte:** 22 gêneros para escolher. Cada gênero escolhido pesa mais nas sugestões e ganha uma linha só dele com os mais vendidos desse estilo.
+  - **Atualizar sugestões:** busca as lojas de novo e traz outra seleção, evitando repetir o que você já viu.
+  - Jogos que você já tem aparecem marcados com "Na biblioteca" e não entram nas sugestões.
+- **Contas na sua biblioteca:** crie contas com nome do perfil, @usuário e senha. O perfil mostra o nome grande e, embaixo, bem menor, o @usuário.
+  - Tela de entrada com a lista de contas, senha, dica de senha e "Manter conectado neste computador".
+  - Trocar @usuário, definir, trocar ou remover a senha, sair e excluir a conta, em Configurações > Perfil.
+  - Cada conta tem o seu perfil, as suas insígnias e as suas preferências do Descobrir.
+- **Perfil mais bonito e do seu jeito:** banner no topo do cartão (imagem ou GIF animado, ou uma cor), foto de perfil que também aceita GIF e 5 molduras para a foto: sem moldura, anel, brilho, arco-íris (animada) e lua.
+- **Insígnias:** 19 insígnias em 5 raridades, conquistadas usando a Lua e jogando.
+  - Comuns, raras, épicas (animadas, com brilho que passa), lendárias (animadas, com aura girando e faíscas) e a única.
+  - A única é sua para personalizar: nome, forma (escudo, círculo, hexágono, estrela ou losango), ícone (14 opções), cor da insígnia e cor do ícone. Ela não é animada.
+  - Cada insígnia mostra o progresso até ser conquistada. Escolha até 3 para mostrar no perfil, ao lado do seu nome.
+- **Biblioteca do seu jeito,** em Personalização > Biblioteca e no botão de exibição no topo:
+  - 7 modos de exibição: Pôsteres, Banners, Coluna, Detalhes (tabela com tempo de jogo, último acesso, tamanho, unidade e data em que foi adicionado, com ordenação por coluna), Lista, Prateleiras e Mosaico.
+  - Prateleiras: Jogados recentemente, Favoritos, Mais jogados, Adicionados recentemente, Ainda não jogados, uma por loja e uma por disco. O botão "Organizar" liga, desliga e muda a ordem.
+  - Capas por linha (automático ou de 2 a 10), tamanho das capas em pixels, nome e horas embaixo da capa, indicador da loja na capa e o destaque "Continue jogando".
+  - Abas Todos, Favoritos, Recentes e Ocultos no topo da biblioteca e a ordenação nova "Mais jogados".
+
+### Melhorias
+- O perfil da versão 0.5.0 vira a sua primeira conta automaticamente, sem senha, até você criar uma.
+- O Descobrir guarda o que buscou por 6 horas e continua mostrando o resto quando uma loja não responde.
+
+### Segurança
+- As senhas são guardadas só como resumo protegido (scrypt com sal), nunca em texto. Depois de 5 senhas erradas, a Lua espera 30 segundos antes de aceitar outra tentativa.
+- A senha protege o perfil dentro da Lua; os arquivos do computador continuam acessíveis para quem usa o Windows.
+
 ## [0.5.0] - 2026-12-12
 
 ### Novidades

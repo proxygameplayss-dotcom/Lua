@@ -14,6 +14,8 @@ const { extractSection, compareVersions } = require('./changelog');
 const { readHardware } = require('./system');
 const { createPlayTracker } = require('./playtracker');
 const { pickDisplay, displayList, fitBounds } = require('./windowing');
+const { createDiscover } = require('./discover');
+const { RARITIES } = require('./badges');
 
 app.setAppUserModelId('io.github.proxygameplayss.lua');
 
@@ -36,6 +38,8 @@ if (!app.requestSingleInstanceLock()) {
   let gaming = [];
   let lastDriveCheck = 0;
   let boundsTimer = null;
+  let discover = null;
+  const loginFails = { count: 0, until: 0 };
 
   const send = (channel, payload) => { if (win && !win.isDestroyed()) win.webContents.send(channel, payload); };
   const broadcastLibrary = () => send('library:updated', store.snapshot());
@@ -51,6 +55,12 @@ if (!app.requestSingleInstanceLock()) {
     return fitBounds({ width: 1360, height: 860 }, display.workArea, true);
   }
 
+  /** Ícone da janela: o da Lua no tema escolhido (salvo pela interface), ou o padrão. */
+  function themedIconPath() {
+    const p = path.join(app.getPath('userData'), 'icone-tema.png');
+    return fs.existsSync(p) ? p : ICON;
+  }
+
   function createWindow({ hidden = false } = {}) {
     const chrome = store.data.chrome || {};
     nativeTheme.themeSource = chrome.light ? 'light' : 'dark';
@@ -61,7 +71,7 @@ if (!app.requestSingleInstanceLock()) {
       minHeight: 620,
       backgroundColor: HEX.test(chrome.bg || '') ? chrome.bg : '#07080f',
       title: 'Lua',
-      icon: ICON,
+      icon: themedIconPath(),
       show: false,
       titleBarStyle: isWin ? 'hidden' : 'default',
       titleBarOverlay: isWin ? { color: HEX.test(chrome.bg || '') ? chrome.bg : '#07080f', symbolColor: HEX.test(chrome.symbol || '') ? chrome.symbol : '#c9cdf5', height: 44 } : false,
@@ -161,7 +171,7 @@ if (!app.requestSingleInstanceLock()) {
   /* ---------- bandeja ---------- */
   function syncTray() {
     if (settings().closeToTray && !tray) {
-      tray = new Tray(nativeImage.createFromPath(ICON).resize({ width: 16, height: 16 }));
+      tray = new Tray(nativeImage.createFromPath(themedIconPath()).resize({ width: 16, height: 16 }));
       tray.setToolTip('Lua');
       tray.setContextMenu(Menu.buildFromTemplate([
         { label: 'Abrir a Lua', click: showWindow },
@@ -340,6 +350,8 @@ if (!app.requestSingleInstanceLock()) {
     return list.length;
   }
 
+  const accountsPublic = (acc) => require('./accounts').publicAccount(acc);
+
   function registerIpc() {
     ipcMain.handle('app:info', () => ({
       version: app.getVersion(),
@@ -422,25 +434,101 @@ if (!app.requestSingleInstanceLock()) {
       return hw;
     });
 
-    ipcMain.handle('profile:get', () => ({ profile: store.data.profile, stats: store.profileStats() }));
+    /* ---------- contas e perfil ---------- */
+    const profileDir = () => path.join(app.getPath('userData'), 'perfil');
+    const ownedFile = (f) => typeof f === 'string' && f.startsWith(profileDir() + path.sep);
+    const profilePayload = () => ({
+      profile: store.profile(),
+      stats: store.profileStats(),
+      badges: store.badges(),
+      rarities: RARITIES,
+      ...store.accountState(),
+    });
+    const changedAccount = () => { send('account:changed', store.accountState()); broadcastLibrary(); };
+
+    ipcMain.handle('account:state', () => store.accountState());
+    ipcMain.handle('account:create', (_e, input) => {
+      const acc = store.createAccount(input || {});
+      changedAccount();
+      return accountsPublic(acc);
+    });
+    ipcMain.handle('account:login', (_e, { id, password, remember } = {}) => {
+      if (Date.now() < loginFails.until) throw new Error(`Muitas tentativas. Espere ${Math.ceil((loginFails.until - Date.now()) / 1000)} segundos.`);
+      const ok = store.login(id, String(password || ''), Boolean(remember));
+      if (!ok) {
+        loginFails.count++;
+        if (loginFails.count >= 5) { loginFails.until = Date.now() + 30000; loginFails.count = 0; }
+        const acc = store.data.accounts.find((a) => a.id === id);
+        return { ok: false, hint: acc && acc.hint ? acc.hint : '' };
+      }
+      loginFails.count = 0;
+      changedAccount();
+      return { ok: true };
+    });
+    ipcMain.handle('account:logout', () => { store.logout(); changedAccount(); return true; });
+    ipcMain.handle('account:keepSignedIn', (_e, on) => store.setKeepSignedIn(Boolean(on)));
+    ipcMain.handle('account:username', (_e, u) => { store.changeUsername(u); changedAccount(); return store.accountState(); });
+    ipcMain.handle('account:password', (_e, { current, next, hint, remove } = {}) => {
+      if (remove) store.removePassword(String(current || ''));
+      else store.setPassword(String(current || ''), String(next || ''), hint);
+      changedAccount();
+      return store.accountState();
+    });
+    ipcMain.handle('account:delete', (_e, password) => {
+      const acc = store.deleteAccount(String(password || ''));
+      for (const f of [acc.profile && acc.profile.avatar, acc.profile && acc.profile.banner]) if (ownedFile(f)) fs.rmSync(f, { force: true });
+      changedAccount();
+      return store.accountState();
+    });
+
+    ipcMain.handle('profile:get', () => profilePayload());
     ipcMain.handle('profile:set', (_e, patch) => store.setProfile(patch || {}));
-    ipcMain.handle('profile:pickAvatar', async () => {
-      const r = await dialog.showOpenDialog(win, { title: 'Escolher foto de perfil', properties: ['openFile'], filters: [{ name: 'Imagens', extensions: IMAGE_EXT }] });
+    ipcMain.handle('profile:pickImage', async (_e, kind) => {
+      const field = kind === 'banner' ? 'banner' : 'avatar';
+      const max = field === 'banner' ? 25 : 15;
+      const r = await dialog.showOpenDialog(win, { title: field === 'banner' ? 'Escolher banner (imagem ou GIF)' : 'Escolher foto de perfil (imagem ou GIF)', properties: ['openFile'], filters: [{ name: 'Imagens e GIFs', extensions: IMAGE_EXT }] });
       if (r.canceled || !r.filePaths[0]) return null;
       const src = r.filePaths[0];
       const ext = path.extname(src).slice(1).toLowerCase();
       if (!IMAGE_EXT.includes(ext)) throw new Error('Escolha uma imagem (PNG, JPG, WEBP, GIF ou BMP).');
-      if (fs.statSync(src).size > 15 * 1024 * 1024) throw new Error('A imagem passa de 15 MB. Escolha uma menor.');
-      const dir = path.join(app.getPath('userData'), 'perfil');
-      const old = store.data.profile.avatar;
-      const dest = copyInto(dir, src, `foto-${Date.now()}.${ext}`);
-      if (old && old.startsWith(dir) && old !== dest) fs.rmSync(old, { force: true });
-      return store.setProfile({ avatar: dest });
+      if (fs.statSync(src).size > max * 1024 * 1024) throw new Error(`O arquivo passa de ${max} MB. Escolha um menor.`);
+      const acc = store.account();
+      const old = store.profile()[field];
+      const dest = copyInto(profileDir(), src, `${acc ? acc.id + '-' : ''}${field === 'banner' ? 'banner' : 'foto'}-${Date.now()}.${ext}`);
+      if (ownedFile(old) && old !== dest) fs.rmSync(old, { force: true });
+      const p = store.setProfile({ [field]: dest });
+      if (acc) changedAccount();
+      return p;
     });
-    ipcMain.handle('profile:removeAvatar', () => {
-      const old = store.data.profile.avatar;
-      if (old && old.startsWith(path.join(app.getPath('userData'), 'perfil'))) fs.rmSync(old, { force: true });
-      return store.setProfile({ avatar: '' });
+    ipcMain.handle('profile:removeImage', (_e, kind) => {
+      const field = kind === 'banner' ? 'banner' : 'avatar';
+      const old = store.profile()[field];
+      if (ownedFile(old)) fs.rmSync(old, { force: true });
+      const p = store.setProfile({ [field]: '' });
+      if (store.account()) changedAccount();
+      return p;
+    });
+
+    /* ---------- descobrir ---------- */
+    ipcMain.handle('discover:get', (_e, opts) => discover.get(opts || {}));
+    ipcMain.handle('discover:genres', (_e, list) => discover.setGenres(list));
+    ipcMain.handle('discover:feedback', (_e, key, v) => discover.setFeedback(key, v));
+    ipcMain.handle('discover:open', async (_e, key) => {
+      const url = discover.urlFor(key);
+      if (!url) throw new Error('Não encontrei a página desse jogo.');
+      await shell.openExternal(url);
+      return true;
+    });
+
+    /* ---------- ícone da Lua no tema ---------- */
+    ipcMain.handle('window:setIcon', (_e, dataUrl) => {
+      if (typeof dataUrl !== 'string' || !dataUrl.startsWith('data:image/png;base64,') || dataUrl.length > 2_000_000) return false;
+      const img = nativeImage.createFromDataURL(dataUrl);
+      if (img.isEmpty()) return false;
+      try { fs.writeFileSync(path.join(app.getPath('userData'), 'icone-tema.png'), img.toPNG()); } catch { /* sem permissão */ }
+      if (win && !win.isDestroyed()) win.setIcon(img);
+      if (tray) tray.setImage(img.resize({ width: 16, height: 16 }));
+      return true;
     });
 
     ipcMain.handle('sound:pick', async () => {
@@ -484,6 +572,7 @@ if (!app.requestSingleInstanceLock()) {
   app.whenReady().then(() => {
     store = new LibraryStore(app.getPath('userData'));
     updater = createUpdater({ send, getSettings: () => store.data.settings });
+    discover = createDiscover({ fetchFn: (u, o) => net.fetch(u, o), store });
     registerIpc();
     const startHidden = process.argv.includes('--hidden') && settings().closeToTray;
     createWindow({ hidden: startHidden });

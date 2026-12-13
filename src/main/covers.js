@@ -148,4 +148,4 @@ async function findMissingCovers(games, fetchFn, { onCover, onMiss, misses = {},
   }
 }
 
-module.exports = { findMissingCovers, resolveArtwork, needsArtwork, steamCover, wikipediaCover, gogCover, titleScore, normalizeTitle };
+module.exports = { findMissingCovers, resolveArtwork, needsArtwork, steamCover, wikipediaCover, gogCover, titleScore, normalizeTitle, bestMatch, fetchJson, searchQuery };

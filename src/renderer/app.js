@@ -18,6 +18,7 @@ const CATEGORY = {
 
 const ICONS = {
   library: '<svg viewBox="0 0 24 24"><path d="M4 4h4v16H4zM10 4h4v16h-4zM16.2 4.6l3.9-1 3.8 15.5-3.9 1z" transform="translate(-1 0)"/></svg>',
+  compass: '<svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 1 0 20 10 10 0 0 1 0-20Zm0 2a8 8 0 1 0 0 16 8 8 0 0 0 0-16Zm4.6 3.4-2.3 6.9-6.9 2.3 2.3-6.9 6.9-2.3ZM12 10.6a1.4 1.4 0 1 0 0 2.8 1.4 1.4 0 0 0 0-2.8Z"/></svg>',
   star: '<svg viewBox="0 0 24 24"><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></svg>',
   starOutline: '<svg viewBox="0 0 24 24"><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9L12 3Zm0 4.5-1.4 2.9-3.2.5 2.3 2.2-.5 3.2 2.8-1.5 2.8 1.5-.5-3.2 2.3-2.2-3.2-.5L12 7.5Z"/></svg>',
   clock: '<svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 1 0 20 10 10 0 0 1 0-20Zm0 2a8 8 0 1 0 0 16 8 8 0 0 0 0-16Zm1 3v5.4l3.6 2.1-1 1.7L11 13.5V7h2Z"/></svg>',
@@ -32,6 +33,24 @@ const ICONS = {
   close: '<svg viewBox="0 0 24 24"><path d="m6.4 5 5.6 5.6L17.6 5 19 6.4 13.4 12l5.6 5.6-1.4 1.4-5.6-5.6L6.4 19 5 17.6l5.6-5.6L5 6.4z"/></svg>',
   info: '<svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 1 0 20 10 10 0 0 1 0-20Zm-1 9v6h2v-6h-2Zm0-4v2h2V7h-2Z"/></svg>',
   sparkle: '<svg viewBox="0 0 24 24"><path d="M12 2c.5 4.6 2.4 6.5 7 7-4.6.5-6.5 2.4-7 7-.5-4.6-2.4-6.5-7-7 4.6-.5 6.5-2.4 7-7Zm6 11c.3 2.5 1.3 3.5 3.8 3.8-2.5.3-3.5 1.3-3.8 3.8-.3-2.5-1.3-3.5-3.8-3.8 2.5-.3 3.5-1.3 3.8-3.8Z"/></svg>',
+  chevL: '<svg viewBox="0 0 24 24"><path d="m14.6 5 1.4 1.4L10.4 12l5.6 5.6-1.4 1.4-7-7z"/></svg>',
+  chevR: '<svg viewBox="0 0 24 24"><path d="M9.4 5 8 6.4l5.6 5.6L8 17.6 9.4 19l7-7z"/></svg>',
+  chevD: '<svg viewBox="0 0 24 24"><path d="m5 8.6 1.4-1.4 5.6 5.6 5.6-5.6L19 8.6l-7 7z"/></svg>',
+};
+
+/* Modos de exibição da biblioteca */
+const VIEWS = [
+  ['posters', 'Pôsteres', 'Capas em pé, em grade', '<svg viewBox="0 0 24 24"><path d="M3 4h5v9H3zM9.5 4h5v9h-5zM16 4h5v9h-5zM3 15h5v3H3zM9.5 15h5v3h-5zM16 15h5v3h-5z"/></svg>'],
+  ['banners', 'Banners', 'Capas deitadas, mais largas', '<svg viewBox="0 0 24 24"><path d="M3 5h8v5.5H3zM13 5h8v5.5h-8zM3 13.5h8V19H3zM13 13.5h8V19h-8z"/></svg>'],
+  ['column', 'Coluna', 'Cartões grandes, um embaixo do outro', '<svg viewBox="0 0 24 24"><path d="M3 4h7v6H3zM12 5h9v1.8h-9zM12 8h6v1.6h-6zM3 14h7v6H3zM12 15h9v1.8h-9zM12 18h6v1.6h-6z"/></svg>'],
+  ['details', 'Detalhes', 'Tabela com todas as informações', '<svg viewBox="0 0 24 24"><path d="M3 4h18v3.2H3zM3 9.2h18v1.8H3zM3 13h18v1.8H3zM3 16.8h18v1.8H3z"/></svg>'],
+  ['list', 'Lista', 'Uma linha por jogo, compacta', '<svg viewBox="0 0 24 24"><path d="M3 5h3v3H3zM8 5.6h13v1.8H8zM3 10.5h3v3H3zM8 11.1h13v1.8H8zM3 16h3v3H3zM8 16.6h13v1.8H8z"/></svg>'],
+  ['shelves', 'Prateleiras', 'Seções que rolam para o lado', '<svg viewBox="0 0 24 24"><path d="M3 4h4v6H3zM8.5 4h4v6h-4zM14 4h4v6h-4zM19.5 4H21v6h-1.5zM3 14h4v6H3zM8.5 14h4v6h-4zM14 14h4v6h-4zM19.5 14H21v6h-1.5z"/></svg>'],
+  ['mosaic', 'Mosaico', 'Muitas capas pequenas', '<svg viewBox="0 0 24 24"><path d="M3 3h4v4H3zM8.7 3h4v4h-4zM14.3 3h4v4h-4zM3 8.7h4v4H3zM8.7 8.7h4v4h-4zM14.3 8.7h4v4h-4zM3 14.3h4v4H3zM8.7 14.3h4v4h-4zM14.3 14.3h4v4h-4zM20 3h1v4h-1zM20 8.7h1v4h-1zM20 14.3h1v4h-1zM3 20h4v1H3zM8.7 20h4v1h-4zM14.3 20h4v1h-4z"/></svg>'],
+];
+const SHELF_NAMES = {
+  recent: 'Jogados recentemente', favorites: 'Favoritos', most: 'Mais jogados', added: 'Adicionados recentemente',
+  unplayed: 'Ainda não jogados', stores: 'Uma prateleira por loja', drives: 'Uma prateleira por disco',
 };
 
 const state = {
@@ -40,14 +59,16 @@ const state = {
   settings: {},
   update: null,
   scanning: false,
-  section: 'library', // library | favorites | recent | hidden | devices | settings
+  section: 'library', // library | discover | settings
+  filter: 'all', // all | favorites | recent | hidden
   store: null,
   drive: null,
   search: '',
   sort: localStorage.getItem('lua.sort') || 'name',
-  layout: localStorage.getItem('lua.layout') || 'grid',
+  sortDir: 1,
   openGameId: null,
   running: [],
+  accounts: { accounts: [], current: null, needsLogin: false },
 };
 
 /* ---------- aparência, sons e desempenho ---------- */
@@ -60,8 +81,35 @@ function applyAppearance() {
   window.LuaSound.configure({ sounds: s.sounds, sfxVolume: s.sfxVolume, soundPack: s.soundPack, sfxMap: s.sfxMap, music: s.music, musicTrack: s.musicTrack, musicVolume: s.musicVolume });
   syncGaming();
   stars.configure();
+  renderBrand();
   clearTimeout(chromeTimer);
-  chromeTimer = setTimeout(() => api.setChrome({ bg: look.bg, symbol: look.text, light: look.kind === 'light' }).catch(() => {}), 150);
+  chromeTimer = setTimeout(() => { api.setChrome({ bg: look.bg, symbol: look.text, light: look.kind === 'light' }).catch(() => {}); syncAppIcon(); }, 150);
+}
+
+/** O ícone da Lua no topo da barra lateral muda com o tema e com a cor da Lua. */
+function renderBrand() {
+  const el = document.getElementById('brandIcon');
+  if (el) el.innerHTML = window.LuaTheme.appIcon(state.settings, 42);
+}
+
+/** Ícone da janela e da barra de tarefas no mesmo visual (desenhado aqui e enviado como PNG). */
+let lastIconKey = '';
+function syncAppIcon() {
+  const s = state.settings;
+  const key = [s.theme, s.accentColor, s.bgColor, s.moonColor, s.moonPhase].join('|');
+  if (key === lastIconKey || !api.setAppIcon) return;
+  lastIconKey = key;
+  const svg = window.LuaTheme.appIcon(s, 256, { raw: true });
+  const img = new Image();
+  img.onload = () => {
+    try {
+      const c = document.createElement('canvas');
+      c.width = 256; c.height = 256;
+      c.getContext('2d').drawImage(img, 0, 0, 256, 256);
+      api.setAppIcon(c.toDataURL('image/png')).catch(() => {});
+    } catch { /* sem canvas */ }
+  };
+  img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
 }
 
 /** Salva configurações no processo principal e aplica na hora. */
@@ -91,7 +139,7 @@ function setBgArt(game) {
   bgArtTimer = setTimeout(() => {
     const el = $('#bgArt');
     if (!el) return;
-    const url = game && game.cover && state.settings.fxDynBg !== false ? coverUrl(game.cover) : null;
+    const url = game && (game.cover || game.image) && state.settings.fxDynBg !== false ? coverUrl(game.cover || game.image) : null;
     if (!url) { el.classList.remove('on'); return; }
     if (el.dataset.url === url) { el.classList.add('on'); return; }
     el.classList.remove('on');
@@ -235,16 +283,36 @@ function coverUrl(src) {
   return 'file:///' + encodeURI(p.replace(/^\/+/, '')).replace(/#/g, '%23').replace(/\?/g, '%3F');
 }
 
+const lazy = () => (state.settings.fxLazy === false ? 'eager' : 'lazy');
+
 function coverHtml(game) {
   if (!game.cover) return placeholderHtml(game);
   const fallbacks = (game.coverFallbacks || []).map(coverUrl);
-  return `<img loading="${state.settings.fxLazy === false ? 'eager' : 'lazy'}" decoding="async" alt="" src="${esc(coverUrl(game.cover))}" data-fallbacks="${esc(JSON.stringify(fallbacks))}" data-gid="${esc(game.id)}" />`;
+  return `<img loading="${lazy()}" decoding="async" alt="" src="${esc(coverUrl(game.cover))}" data-fallbacks="${esc(JSON.stringify(fallbacks))}" data-gid="${esc(game.id)}" />`;
+}
+
+/** Appid da Steam do jogo (próprio, ou da capa encontrada na Steam). */
+function steamAppId(g) {
+  if (g.store === 'steam') return g.storeId;
+  const m = /\/apps\/(\d+)\//.exec(g.cover || '');
+  return m ? m[1] : null;
+}
+
+/** Arte deitada (banner): o cabeçalho da Steam quando existe; senão, a capa sobre um fundo desfocado. */
+function bannerHtml(g) {
+  const id = steamAppId(g);
+  if (id) {
+    const fallbacks = [`https://cdn.cloudflare.steamstatic.com/steam/apps/${id}/header.jpg`, ...[g.cover, ...(g.coverFallbacks || [])].filter(Boolean).map(coverUrl)];
+    return `<img class="ban-img" loading="${lazy()}" decoding="async" alt="" src="https://shared.cloudflare.steamstatic.com/store_item_assets/steam/apps/${esc(id)}/header.jpg" data-fallbacks="${esc(JSON.stringify(fallbacks))}" data-gid="${esc(g.id)}" />`;
+  }
+  const bg = g.cover ? `style="background-image:url('${esc(coverUrl(g.cover))}')"` : '';
+  return `<div class="ban-fb"><div class="ban-blur" ${bg}></div><div class="ban-cover">${coverHtml(g)}</div><div class="ban-name">${esc(g.title)}</div></div>`;
 }
 
 // Quando uma capa falha, tenta a próxima; sem mais opções, usa o gerado.
 document.addEventListener('error', (e) => {
   const img = e.target;
-  if (!(img instanceof HTMLImageElement) || !img.dataset.gid) return;
+  if (!(img instanceof HTMLImageElement)) return;
   let list = [];
   try { list = JSON.parse(img.dataset.fallbacks || '[]'); } catch { list = []; }
   if (list.length) {
@@ -252,13 +320,18 @@ document.addEventListener('error', (e) => {
     img.src = list[0];
     return;
   }
-  const game = state.library.games.find((g) => g.id === img.dataset.gid);
-  if (game) img.outerHTML = placeholderHtml(game);
+  if (img.dataset.gid) {
+    const game = state.library.games.find((g) => g.id === img.dataset.gid);
+    if (game) img.outerHTML = img.classList.contains('ban-img') ? bannerHtml({ ...game, cover: null, store: '_' }) : placeholderHtml(game);
+    return;
+  }
+  if (img.dataset.ph !== undefined) img.replaceWith(Object.assign(document.createElement('div'), { className: 'art-ph', textContent: img.dataset.ph }));
 }, true);
 
+/** Etiqueta "ícone + nome" da loja. */
 function storeBadge(store) {
   const s = STORES[store] || { name: store, color: 'var(--muted)' };
-  return `<span class="dot" style="background:${s.color}"></span>${esc(s.name)}`;
+  return `<span class="store-ic" style="color:${s.color}">${window.LuaStoreIcons.icon(store)}</span>${esc(s.name)}`;
 }
 
 /** Aplicativo da loja (Steam, Battle.net...) e o disco onde ele está. */
@@ -294,58 +367,46 @@ async function call(fn, okMessage) {
 }
 
 /* ---------- filtros ---------- */
+const lastTs = (g) => Math.max(g.lastLaunched || 0, g.lastPlayed || 0);
+const byName = (a, b) => a.title.localeCompare(b.title, 'pt-BR', { sensitivity: 'base', numeric: true });
+const SORTERS = {
+  name: byName,
+  recent: (a, b) => lastTs(b) - lastTs(a) || byName(a, b),
+  added: (a, b) => (b.firstSeen || 0) - (a.firstSeen || 0) || byName(a, b),
+  size: (a, b) => (b.sizeBytes || 0) - (a.sizeBytes || 0) || byName(a, b),
+  store: (a, b) => a.store.localeCompare(b.store) || byName(a, b),
+  playtime: (a, b) => (b.playMinutes || 0) - (a.playMinutes || 0) || byName(a, b),
+  drive: (a, b) => String(a.drive || '').localeCompare(String(b.drive || '')) || byName(a, b),
+};
+
 function visibleGames() {
   const q = state.search.trim().toLocaleLowerCase('pt-BR');
-  let games = state.library.games.filter((g) => (state.section === 'hidden' ? g.hidden : !g.hidden));
-  if (state.section === 'favorites') games = games.filter((g) => g.favorite);
-  if (state.section === 'recent') games = games.filter((g) => g.lastLaunched || g.lastPlayed);
+  let games = state.library.games.filter((g) => (state.filter === 'hidden' ? g.hidden : !g.hidden));
+  if (state.filter === 'favorites') games = games.filter((g) => g.favorite);
+  if (state.filter === 'recent') games = games.filter((g) => lastTs(g));
   if (state.store) games = games.filter((g) => g.store === state.store);
   if (state.drive) games = games.filter((g) => g.drive === state.drive);
   if (q) games = games.filter((g) => g.title.toLocaleLowerCase('pt-BR').includes(q));
-  const lastTs = (g) => Math.max(g.lastLaunched || 0, g.lastPlayed || 0);
-  const byName = (a, b) => a.title.localeCompare(b.title, 'pt-BR', { sensitivity: 'base', numeric: true });
-  const sorters = {
-    name: byName,
-    recent: (a, b) => lastTs(b) - lastTs(a) || byName(a, b),
-    added: (a, b) => (b.firstSeen || 0) - (a.firstSeen || 0) || byName(a, b),
-    size: (a, b) => (b.sizeBytes || 0) - (a.sizeBytes || 0) || byName(a, b),
-    store: (a, b) => a.store.localeCompare(b.store) || byName(a, b),
-  };
-  const sort = state.section === 'recent' ? 'recent' : state.sort;
-  return games.sort(sorters[sort] || byName);
+  const sort = state.filter === 'recent' && state.sort === 'name' ? 'recent' : state.sort;
+  const sorted = games.sort(SORTERS[sort] || byName);
+  return state.sortDir < 0 ? sorted.reverse() : sorted;
 }
 
 /* ---------- barra lateral ---------- */
 function renderSidebar() {
-  const games = state.library.games;
-  const visible = games.filter((g) => !g.hidden);
+  const visible = state.library.games.filter((g) => !g.hidden);
   const nav = [
     ['library', 'Biblioteca', ICONS.library, visible.length],
-    ['favorites', 'Favoritos', ICONS.star, visible.filter((g) => g.favorite).length],
-    ['recent', 'Jogados recentemente', ICONS.clock, visible.filter((g) => g.lastLaunched || g.lastPlayed).length],
-    ['devices', 'Dispositivos', ICONS.drive, state.library.drives.length],
+    ['discover', 'Descobrir', ICONS.compass, ''],
+    ['settings', 'Configurações', ICONS.settings, ''],
   ];
-  if (games.some((g) => g.hidden)) nav.push(['hidden', 'Ocultos', ICONS.hidden, games.filter((g) => g.hidden).length]);
-  nav.push(['settings', 'Configurações', ICONS.settings, '']);
   $('#nav').innerHTML = nav.map(([id, label, icon, count]) =>
     `<button class="nav-item ${state.section === id && !(id === 'library' && (state.store || state.drive)) ? 'active' : ''}" data-section="${id}">${icon}<span>${label}</span><span class="count">${count}</span></button>`).join('');
 
   $('#storeList').innerHTML = Object.entries(STORES).map(([id, s]) => {
     const count = visible.filter((g) => g.store === id).length;
-    return `<button class="side-item ${state.store === id ? 'active' : ''}" data-store="${id}"><span class="dot" style="background:${s.color}"></span><span>${s.name}</span><span class="count">${count}</span></button>`;
+    return `<button class="side-item store-item ${state.store === id ? 'active' : ''} ${count ? '' : 'none'}" data-store="${id}" style="--sc:${s.color}"><span class="si-tile">${window.LuaStoreIcons.icon(id)}</span><span>${s.name}</span><span class="count">${count}</span></button>`;
   }).join('');
-
-  $('#driveList').innerHTML = state.library.drives.map((d) => {
-    const used = d.size ? (d.size - d.free) / d.size : 0;
-    const count = visible.filter((g) => g.drive === d.id).length;
-    const icon = d.category === 'usb' ? ICONS.usb : d.category === 'network' ? ICONS.network : ICONS.drive;
-    return `<button class="side-item ${state.drive === d.id ? 'active' : ''}" data-drive="${esc(d.id)}" title="${esc(CATEGORY[d.category] || '')}">
-      ${icon}
-      <span class="drive-meta">
-        <span class="drive-line"><span class="drive-name">${esc(d.label || 'Disco local')} <span style="color:var(--faint)">${esc(d.id)}</span></span><span class="count">${count}</span></span>
-        <span class="bar ${used > 0.9 ? 'high' : ''}"><i style="width:${(used * 100).toFixed(1)}%"></i></span>
-      </span></button>`;
-  }).join('') || '<div class="side-item" style="cursor:default">Nenhum dispositivo</div>';
 
   const v = state.info.version ? `Lua v${esc(state.info.version)}` : '';
   $('#version').innerHTML = `<span>${v}</span><button id="whatsNewBtn">Novidades</button>`;
@@ -366,37 +427,54 @@ function renderUpdatePill() {
 /* ---------- visões ---------- */
 function render() {
   renderSidebar();
+  syncToolbar();
   const view = $('#view');
-  if (state.section === 'devices') return renderDevices(view);
   if (state.section === 'settings') return renderSettings(view);
+  if (state.section === 'discover') return renderDiscover(view);
   return renderLibrary(view);
 }
 
 function headerTitle() {
   if (state.store) return STORES[state.store].name;
   if (state.drive) return driveLabel(state.drive);
-  return { library: 'Biblioteca', favorites: 'Favoritos', recent: 'Jogados recentemente', hidden: 'Ocultos' }[state.section] || 'Biblioteca';
+  return 'Biblioteca';
+}
+
+function libStyle() {
+  const s = state.settings;
+  const cw = s.libCoverSize || 170;
+  return `--cw:${cw}px;${s.libColumns ? `--cols:${s.libColumns};` : ''}`;
 }
 
 function renderLibrary(view) {
+  const s = state.settings;
+  const mode = s.libView || 'posters';
   const games = visibleGames();
   const all = state.library.games.filter((g) => !g.hidden);
-  const totalSize = games.reduce((s, g) => s + (g.sizeBytes || 0), 0);
-  const filterChips = [];
-  if (state.store) filterChips.push(`<span class="chip" data-clear="store">${storeBadge(state.store)} ✕</span>`);
-  if (state.drive) filterChips.push(`<span class="chip" data-clear="drive">${ICONS.drive} ${esc(state.drive)} ✕</span>`);
+  const totalSize = games.reduce((n, g) => n + (g.sizeBytes || 0), 0);
+  const chips = [];
+  if (state.store) chips.push(`<span class="chip" data-clear="store">${storeBadge(state.store)} ✕</span>`);
+  if (state.drive) chips.push(`<span class="chip" data-clear="drive">${ICONS.drive} ${esc(state.drive)} ✕</span>`);
+  const hiddenCount = state.library.games.filter((g) => g.hidden).length;
+  const tabs = [
+    ['all', 'Todos', all.length],
+    ['favorites', 'Favoritos', all.filter((g) => g.favorite).length],
+    ['recent', 'Recentes', all.filter((g) => lastTs(g)).length],
+  ];
+  if (hiddenCount || state.filter === 'hidden') tabs.push(['hidden', 'Ocultos', hiddenCount]);
+  const tabsHtml = `<div class="lib-tabs">${tabs.map(([id, label, n]) => `<button class="${state.filter === id ? 'active' : ''}" data-filter="${id}">${label}<span>${n}</span></button>`).join('')}</div>`;
 
-  let html = `<div class="view-head"><h1>${esc(headerTitle())}</h1><span class="sub">${games.length} ${games.length === 1 ? 'jogo' : 'jogos'}${totalSize ? ` · ${formatBytes(totalSize)}` : ''}</span><div class="chips">${filterChips.join('')}</div></div>`;
+  let html = `<div class="view-head"><h1>${esc(headerTitle())}</h1><span class="sub">${games.length} ${games.length === 1 ? 'jogo' : 'jogos'}${totalSize ? ` · ${formatBytes(totalSize)}` : ''}</span><div class="chips">${chips.join('')}</div></div>${all.length ? tabsHtml : ''}`;
 
   if (!state.library.scannedAt && state.scanning) {
-    html += `<div class="grid skeleton">${Array.from({ length: 14 }, () => '<div class="card"><div class="cover"></div><div class="card-title"></div></div>').join('')}</div>`;
+    html += `<div class="grid posters skeleton" style="${libStyle()}">${Array.from({ length: 14 }, () => '<div class="card"><div class="cover"></div><div class="card-title"></div></div>').join('')}</div>`;
     view.innerHTML = html;
     return;
   }
 
   if (!all.length) {
     const nonWin = state.info.platform && state.info.platform !== 'win32';
-    view.innerHTML = html + `<div class="empty"><img class="moon" src="assets/icon.svg" alt="" />
+    view.innerHTML = html + `<div class="empty"><div class="moon">${window.LuaTheme.appIcon(state.settings, 110)}</div>
       <h2>${state.scanning ? 'Procurando seus jogos…' : 'Nenhum jogo encontrado ainda'}</h2>
       <p>${nonWin ? 'A Lua procura jogos das lojas para Windows. Neste sistema a varredura encontra apenas as unidades.' : 'A Lua procura jogos instalados pela Steam, Epic Games, GOG, Battle.net, Xbox e Rockstar Games em todas as unidades conectadas, inclusive HDs externos e pendrives.'}</p>
       ${state.scanning ? '' : '<button class="btn primary" data-action="scan">Procurar jogos agora</button>'}</div>`;
@@ -404,24 +482,57 @@ function renderLibrary(view) {
   }
 
   // Destaque: o último jogo aberto (somente na biblioteca sem filtros)
-  if (state.section === 'library' && !state.store && !state.drive && !state.search) {
-    const last = all.filter((g) => g.available !== false && (g.lastLaunched || g.lastPlayed))
-      .sort((a, b) => Math.max(b.lastLaunched || 0, b.lastPlayed || 0) - Math.max(a.lastLaunched || 0, a.lastPlayed || 0))[0];
-    if (last) html += heroHtml(last);
+  const plain = state.filter === 'all' && !state.store && !state.drive && !state.search;
+  if (plain) {
+    const last = all.filter((g) => g.available !== false && lastTs(g)).sort((a, b) => lastTs(b) - lastTs(a))[0];
+    if (last && s.libHero !== false) html += heroHtml(last);
     setBgArt(last || null);
   }
 
   if (!games.length) {
-    html += `<div class="empty"><h2>Nada por aqui</h2><p>Nenhum jogo corresponde aos filtros atuais.</p></div>`;
-  } else if (state.layout === 'list') {
-    html += `<div class="list"><div class="row head"><span></span><span>Nome</span><span>Loja</span><span>Unidade</span><span>Tamanho</span><span>Último acesso</span><span></span></div>
-      ${games.map(rowHtml).join('')}</div>`;
+    html += `<div class="empty"><h2>Nada por aqui</h2><p>${state.filter === 'favorites' ? 'Abra um jogo e toque na estrela para ele aparecer aqui.' : 'Nenhum jogo corresponde aos filtros atuais.'}</p></div>`;
+  } else if (mode === 'shelves' && plain) {
+    html += shelvesHtml(all);
   } else {
-    html += `<div class="grid">${games.map(cardHtml).join('')}</div>`;
+    html += gamesHtml(games, mode === 'shelves' ? 'posters' : mode);
   }
   view.innerHTML = html;
   const heroBg = view.querySelector('.hero[data-gid]');
   if (heroBg) attachVideo(heroBg.querySelector('.hero-media'), heroBg.dataset.gid, 'hero-video');
+}
+
+function gamesHtml(games, mode) {
+  const st = libStyle();
+  switch (mode) {
+    case 'banners': return `<div class="grid banners ${state.settings.libColumns ? 'fixed' : ''}" style="${st}">${games.map((g) => cardHtml(g, 'banner')).join('')}</div>`;
+    case 'column': return `<div class="colist">${games.map(columnHtml).join('')}</div>`;
+    case 'details': return detailsHtml(games);
+    case 'list': return `<div class="list"><div class="row head"><span></span><span>Nome</span><span>Loja</span><span>Unidade</span><span>Tamanho</span><span>Último acesso</span><span></span></div>${games.map(rowHtml).join('')}</div>`;
+    case 'mosaic': return `<div class="grid mosaic" style="${st}">${games.map((g) => cardHtml(g, 'mosaic')).join('')}</div>`;
+    default: return `<div class="grid posters ${state.settings.libColumns ? 'fixed' : ''}" style="${st}">${games.map((g) => cardHtml(g, 'poster')).join('')}</div>`;
+  }
+}
+
+/** Prateleiras: cada uma rola para o lado. */
+function shelvesHtml(all) {
+  const s = state.settings;
+  const config = s.libShelves || [];
+  const rows = [];
+  const add = (id, title, list, icon = '') => { if (list.length) rows.push({ id, title, list, icon }); };
+  for (const sh of config) {
+    if (!sh.on) continue;
+    if (sh.id === 'recent') add('recent', 'Jogados recentemente', all.filter((g) => lastTs(g)).sort(SORTERS.recent).slice(0, 24), ICONS.clock);
+    if (sh.id === 'favorites') add('favorites', 'Favoritos', all.filter((g) => g.favorite).sort(byName), ICONS.star);
+    if (sh.id === 'most') add('most', 'Mais jogados', all.filter((g) => g.playMinutes > 0).sort(SORTERS.playtime).slice(0, 24), ICONS.sparkle);
+    if (sh.id === 'added') add('added', 'Adicionados recentemente', all.slice().sort(SORTERS.added).slice(0, 24), ICONS.library);
+    if (sh.id === 'unplayed') add('unplayed', 'Ainda não jogados', all.filter((g) => !g.playMinutes && !lastTs(g)).sort(byName), ICONS.compass);
+    if (sh.id === 'stores') for (const id of Object.keys(STORES)) add(`store-${id}`, STORES[id].name, all.filter((g) => g.store === id).sort(byName), `<span class="store-ic" style="color:${STORES[id].color}">${window.LuaStoreIcons.icon(id)}</span>`);
+    if (sh.id === 'drives') for (const d of state.library.drives) add(`drive-${d.id}`, driveLabel(d.id), all.filter((g) => g.drive === d.id).sort(byName), ICONS.drive);
+  }
+  if (!rows.length) return gamesHtml(all.slice().sort(SORTERS[state.sort] || byName), 'posters');
+  return rows.map((r) => `<section class="shelf"><div class="shelf-head"><h2>${r.icon}${esc(r.title)}<span>${r.list.length}</span></h2>
+      <div class="shelf-nav"><button class="icon-btn" data-shelf="${esc(r.id)}" data-dir="-1" title="Voltar">${ICONS.chevL}</button><button class="icon-btn" data-shelf="${esc(r.id)}" data-dir="1" title="Avançar">${ICONS.chevR}</button></div></div>
+      <div class="shelf-row" id="shelf-${esc(r.id)}" style="${libStyle()}">${r.list.map((g) => cardHtml(g, 'poster')).join('')}</div></section>`).join('');
 }
 
 function heroHtml(g) {
@@ -432,23 +543,76 @@ function heroHtml(g) {
       <div class="hero-info">
         <div class="hero-kicker">Continue jogando</div>
         <div class="hero-title">${esc(g.title)}</div>
-        <div class="hero-meta"><span class="store-tag">${storeBadge(g.store)}</span><span>${ICONS.clock} ${esc(timeAgo(Math.max(g.lastLaunched || 0, g.lastPlayed || 0)))}</span>${g.playMinutes ? `<span>${ICONS.sparkle} ${esc(hoursText(g.playMinutes))} jogadas</span>` : ''}${g.drive ? `<span>${ICONS.drive} ${esc(driveLabel(g.drive))}</span>` : ''}</div>
+        <div class="hero-meta"><span class="store-tag">${storeBadge(g.store)}</span><span>${ICONS.clock} ${esc(timeAgo(lastTs(g)))}</span>${g.playMinutes ? `<span>${ICONS.sparkle} ${esc(hoursText(g.playMinutes))} jogadas</span>` : ''}${g.drive ? `<span>${ICONS.drive} ${esc(driveLabel(g.drive))}</span>` : ''}</div>
         <div class="hero-actions"><button class="btn primary" data-play="${esc(g.id)}">${ICONS.play} Jogar</button><button class="btn" data-open="${esc(g.id)}">Detalhes</button></div>
       </div>
     </div></div>`;
 }
 
-function cardHtml(g) {
+function statusRibbon(g) {
   const offline = g.available === false;
-  return `<div class="card ${offline ? 'offline' : ''}" tabindex="0" data-open="${esc(g.id)}">
-    <div class="cover">${coverHtml(g)}
-      <span class="badge">${storeBadge(g.store)}</span>
+  if (state.running.includes(g.id)) return '<div class="ribbon playing">Jogando agora</div>';
+  if (offline) return '<div class="ribbon">Unidade desconectada</div>';
+  if (g.extra && g.extra.incomplete) return '<div class="ribbon">Instalação incompleta</div>';
+  if (g.extra && g.extra.updating) return '<div class="ribbon info">Atualizando</div>';
+  return '';
+}
+
+function cardSub(g) {
+  if (g.playMinutes) return `${ICONS.clock}<span>${esc(hoursText(g.playMinutes))}</span>`;
+  return `<span>${[g.drive, g.sizeBytes ? formatBytes(g.sizeBytes) : ''].filter(Boolean).map(esc).join(' · ')}</span>`;
+}
+
+function cardHtml(g, kind = 'poster') {
+  const s = state.settings;
+  const offline = g.available === false;
+  const ribbon = statusRibbon(g);
+  const caption = kind !== 'mosaic' && s.libCaption !== false;
+  const badge = s.libStoreBadge !== false && kind !== 'mosaic'
+    ? `<span class="badge" style="--sc:${(STORES[g.store] || {}).color}">${window.LuaStoreIcons.icon(g.store)}<span>${esc((STORES[g.store] || {}).name || g.store)}</span></span>` : '';
+  return `<div class="card ${kind === 'banner' ? 'wide' : kind} ${offline ? 'offline' : ''}" tabindex="0" data-open="${esc(g.id)}" title="${caption ? '' : esc(g.title)}">
+    <div class="cover">${kind === 'banner' ? bannerHtml(g) : coverHtml(g)}
+      ${badge}
       ${g.favorite ? `<span class="fav">${ICONS.star}</span>` : ''}
-      ${state.running.includes(g.id) ? '<div class="ribbon playing">Jogando agora</div>' : offline ? '<div class="ribbon">Unidade desconectada</div>' : g.extra && g.extra.incomplete ? '<div class="ribbon">Instalação incompleta</div>' : g.extra && g.extra.updating ? '<div class="ribbon info">Atualizando</div>' : `<button class="play" title="Jogar" data-play="${esc(g.id)}">${ICONS.play}</button>`}
+      ${ribbon || `<button class="play" title="Jogar" data-play="${esc(g.id)}">${ICONS.play}</button>`}
+      ${caption ? '' : `<div class="hover-name">${esc(g.title)}</div>`}
     </div>
-    <div class="card-title" title="${esc(g.title)}">${esc(g.title)}</div>
-    <div class="card-sub">${g.drive ? esc(g.drive) : ''}${g.sizeBytes ? ` · ${formatBytes(g.sizeBytes)}` : ''}</div>
+    ${caption ? `<div class="card-title" title="${esc(g.title)}">${esc(g.title)}</div><div class="card-sub">${cardSub(g)}</div>` : ''}
   </div>`;
+}
+
+function columnHtml(g) {
+  const offline = g.available === false;
+  const facts = [
+    g.playMinutes ? `${ICONS.clock} ${esc(hoursText(g.playMinutes))} jogadas` : '',
+    lastTs(g) ? `${ICONS.sparkle} ${esc(timeAgo(lastTs(g)))}` : '',
+    g.drive ? `${ICONS.drive} ${esc(driveLabel(g.drive))}` : '',
+    g.sizeBytes ? esc(formatBytes(g.sizeBytes)) : '',
+    g.achievements ? `${esc(g.achievements.achieved)}/${esc(g.achievements.total)} conquistas` : '',
+  ].filter(Boolean);
+  return `<div class="col-card ${offline ? 'offline' : ''}" data-open="${esc(g.id)}">
+    <div class="col-art">${bannerHtml(g)}${statusRibbon(g)}</div>
+    <div class="col-info"><div class="col-title">${g.favorite ? `<span class="fav-inline">${ICONS.star}</span>` : ''}${esc(g.title)}</div>
+      <div class="col-store store-tag">${storeBadge(g.store)}</div>
+      <div class="col-facts">${facts.map((f) => `<span>${f}</span>`).join('')}</div></div>
+    <div class="col-actions">${offline ? '<span class="pill warn">Desconectado</span>' : `<button class="btn primary" data-play="${esc(g.id)}">${ICONS.play} Jogar</button>`}
+      <button class="btn ghost small" data-fav="${esc(g.id)}" title="${g.favorite ? 'Remover dos favoritos' : 'Favoritar'}">${g.favorite ? ICONS.star : ICONS.starOutline}</button></div>
+  </div>`;
+}
+
+function detailsHtml(games) {
+  const cols = [['name', 'Nome'], ['store', 'Loja'], ['playtime', 'Tempo de jogo'], ['recent', 'Último acesso'], ['size', 'Tamanho'], ['drive', 'Unidade'], ['added', 'Adicionado']];
+  const head = cols.map(([k, l]) => `<button class="th ${state.sort === k ? 'on' : ''}" data-sortkey="${k}">${l}${state.sort === k ? `<i>${state.sortDir < 0 ? '▲' : '▼'}</i>` : ''}</button>`).join('');
+  const rows = games.map((g) => `<div class="tr ${g.available === false ? 'offline' : ''}" data-open="${esc(g.id)}">
+      <span class="td name"><span class="mini">${coverHtml(g)}</span><b>${g.favorite ? '★ ' : ''}${esc(g.title)}</b>${state.running.includes(g.id) ? '<span class="pill ok">Jogando</span>' : ''}</span>
+      <span class="td store-tag">${storeBadge(g.store)}</span>
+      <span class="td num">${g.playMinutes ? esc(hoursText(g.playMinutes)) : '<i>n/d</i>'}</span>
+      <span class="td">${esc(timeAgo(lastTs(g) || null))}</span>
+      <span class="td num">${esc(formatBytes(g.sizeBytes))}</span>
+      <span class="td">${esc(g.drive || 'n/d')}</span>
+      <span class="td">${g.firstSeen ? esc(new Date(g.firstSeen).toLocaleDateString('pt-BR')) : 'n/d'}</span>
+    </div>`).join('');
+  return `<div class="dtable"><div class="tr thead">${head}</div>${rows}</div>`;
 }
 
 function rowHtml(g) {
@@ -459,21 +623,20 @@ function rowHtml(g) {
     <div class="cell store-tag">${storeBadge(g.store)}</div>
     <div class="cell">${esc(g.drive || 'n/d')}</div>
     <div class="cell">${formatBytes(g.sizeBytes)}</div>
-    <div class="cell">${esc(timeAgo(Math.max(g.lastLaunched || 0, g.lastPlayed || 0) || null))}</div>
+    <div class="cell">${esc(timeAgo(lastTs(g) || null))}</div>
     <div class="actions">${offline ? '<span class="pill warn">Desconectado</span>' : `<button class="btn small primary" data-play="${esc(g.id)}">${ICONS.play} Jogar</button>`}</div>
   </div>`;
 }
 
-function renderDevices(view) {
+/** Cartões dos discos (usado em Configurações > Dispositivos). */
+function devicesHtml() {
   const drives = state.library.drives;
   const games = state.library.games;
   const offlineDrives = [...new Set(games.filter((g) => g.available === false && g.drive).map((g) => g.drive))];
-  let html = `<div class="view-head"><h1>Dispositivos</h1><span class="sub">${drives.length} ${drives.length === 1 ? 'unidade conectada' : 'unidades conectadas'}</span></div>`;
   if (!drives.length && !offlineDrives.length) {
-    view.innerHTML = html + `<div class="empty"><h2>Nenhuma unidade detectada</h2><p>Clique em "Procurar jogos" para detectar os dispositivos de armazenamento.</p></div>`;
-    return;
+    return '<div class="empty"><h2>Nenhuma unidade detectada</h2><p>Clique em "Procurar jogos" para detectar os dispositivos de armazenamento.</p></div>';
   }
-  html += '<div class="drives">';
+  let html = '<div class="drives">';
   for (const d of drives) {
     const dg = games.filter((g) => g.drive === d.id);
     const gameBytes = dg.reduce((s, g) => s + (g.sizeBytes || 0), 0);
@@ -482,6 +645,7 @@ function renderDevices(view) {
     const otherPct = d.size ? Math.max(0, Math.min(100 - gamePct, ((used - gameBytes) / d.size) * 100)) : 0;
     const byStore = Object.keys(STORES).map((s) => [s, dg.filter((g) => g.store === s).length]).filter(([, n]) => n);
     const icon = d.category === 'usb' ? ICONS.usb : d.category === 'network' ? ICONS.network : ICONS.drive;
+    const apps = Object.keys(STORES).map(storeClient).filter((c) => c && c.found && c.drive === d.id);
     html += `<div class="drive-card">
       <div class="drive-top"><div class="drive-icon">${icon}</div>
         <div><div class="drive-title">${esc(d.label || 'Disco local')} (${esc(d.id)})</div>
@@ -489,16 +653,13 @@ function renderDevices(view) {
       <div class="drive-usage">
         <div class="bar"><i class="games" style="width:${gamePct.toFixed(2)}%"></i><i class="other" style="width:${otherPct.toFixed(2)}%"></i></div>
         <div class="drive-legend">
-          <span><i style="background:#a294ff"></i>Jogos ${formatBytes(gameBytes, { zero: '0 B' })}</span>
-          <span><i style="background:rgba(255,255,255,.25)"></i>Outros ${formatBytes(Math.max(0, used - gameBytes), { zero: '0 B' })}</span>
-          <span><i style="background:rgba(255,255,255,.07)"></i>Livre ${formatBytes(d.free, { zero: '0 B' })} de ${formatBytes(d.size)}</span>
+          <span><i class="lg-games"></i>Jogos ${formatBytes(gameBytes, { zero: '0 B' })}</span>
+          <span><i class="lg-other"></i>Outros ${formatBytes(Math.max(0, used - gameBytes), { zero: '0 B' })}</span>
+          <span><i class="lg-free"></i>Livre ${formatBytes(d.free, { zero: '0 B' })} de ${formatBytes(d.size)}</span>
         </div>
       </div>
-      ${(() => {
-        const apps = Object.keys(STORES).map(storeClient).filter((c) => c && c.found && c.drive === d.id);
-        return apps.length ? `<div class="drive-apps"><span class="drive-apps-label">Aplicativos de loja neste disco:</span> ${apps.map((c) => `<span class="pill">${esc(c.name)}</span>`).join(' ')}</div>` : '';
-      })()}
-      <div class="drive-stores">${byStore.length ? byStore.map(([s, n]) => `<span class="pill">${storeBadge(s)} ${n}</span>`).join('') : '<span style="color:var(--faint);font-size:12.5px">Nenhum jogo nesta unidade</span>'}</div>
+      ${apps.length ? `<div class="drive-apps"><span class="drive-apps-label">Aplicativos de loja neste disco:</span> ${apps.map((c) => `<span class="pill">${esc(c.name)}</span>`).join(' ')}</div>` : ''}
+      <div class="drive-stores">${byStore.length ? byStore.map(([s, n]) => `<span class="pill store-tag">${storeBadge(s)} ${n}</span>`).join('') : '<span style="color:var(--faint);font-size:12.5px">Nenhum jogo nesta unidade</span>'}</div>
       <div class="drive-actions"><button class="btn small" data-drive="${esc(d.id)}">Ver ${dg.length} ${dg.length === 1 ? 'jogo' : 'jogos'}</button><button class="btn small ghost" data-open-drive="${esc(d.id)}">${ICONS.folder} Abrir</button></div>
     </div>`;
   }
@@ -508,8 +669,7 @@ function renderDevices(view) {
       <div class="drive-top"><div class="drive-icon">${ICONS.usb}</div><div><div class="drive-title">${esc(id)}</div><div class="drive-kind">Desconectada · os jogos voltam a ficar disponíveis quando ela for conectada</div></div></div>
       <div class="drive-actions"><button class="btn small" data-drive="${esc(id)}">Ver ${dg.length} ${dg.length === 1 ? 'jogo' : 'jogos'}</button></div></div>`;
   }
-  html += '</div>';
-  view.innerHTML = html;
+  return html + '</div>';
 }
 
 /* ---------- detalhes ---------- */
@@ -532,7 +692,7 @@ function openDetail(id) {
     })()],
     ['Tamanho', `${esc(formatBytes(g.sizeBytes))}${g.sizeMeasuredAt !== undefined && g.sizeBytes ? ' <span style="color:var(--faint)">(medido na pasta)</span>' : g.sizeMeasuredAt !== undefined ? ' <span style="color:var(--faint)">(medindo…)</span>' : ''}`],
     ['Pasta', esc(g.installPath || 'n/d')],
-    ['Último acesso', esc(timeAgo(Math.max(g.lastLaunched || 0, g.lastPlayed || 0) || null))],
+    ['Último acesso', esc(timeAgo(lastTs(g) || null))],
     ['Tempo de jogo', g.playMinutes ? esc(hoursText(g.playMinutes)) : '<span style="color:var(--faint)">Ainda sem registro</span>'],
     ['Aberto pela Lua', `${g.launchCount || 0} ${g.launchCount === 1 ? 'vez' : 'vezes'}`],
   ];
@@ -592,21 +752,44 @@ function markdownToHtml(md) {
 async function showWhatsNew(force) {
   const notes = await call(() => api.getWhatsNew(force));
   if (!notes) { if (force) toast('Sem notas para esta versão.'); return; }
+  openModal(`<div class="kicker">Novidades da versão</div><h2>Lua ${esc(notes.title)}</h2>${markdownToHtml(notes.body)}
+    <div class="modal-actions"><button class="btn primary" data-close-modal>Entendi</button></div>`);
+}
+
+function openModal(inner, cls = '') {
   const modal = $('#modal');
-  modal.innerHTML = `<div class="modal-card"><div class="kicker">Novidades da versão</div><h2>Lua ${esc(notes.title)}</h2>${markdownToHtml(notes.body)}
-    <div class="modal-actions"><button class="btn primary" data-close-modal>Entendi</button></div></div>`;
+  modal.innerHTML = `<div class="modal-card ${cls}">${inner}</div>`;
   modal.hidden = false;
+  const first = modal.querySelector('input:not([type=hidden]), textarea');
+  if (first) setTimeout(() => first.focus(), 30);
+}
+function closeModal() { $('#modal').hidden = true; }
+
+/* ---------- menu de modos de exibição ---------- */
+function toggleViewMenu(force) {
+  const menu = $('#viewMenu');
+  const open = force !== undefined ? force : menu.hidden;
+  if (open) {
+    const cur = state.settings.libView || 'posters';
+    menu.innerHTML = VIEWS.map(([id, name, desc, icon]) => `<button class="${cur === id ? 'active' : ''}" data-libview="${id}">${icon}<span><b>${name}</b><small>${desc}</small></span></button>`).join('')
+      + '<div class="vm-foot"><button class="link-btn" data-goto-look>Mais opções em Personalização</button></div>';
+  }
+  menu.hidden = !open;
 }
 
 /* ---------- eventos ---------- */
 document.addEventListener('click', async (e) => {
-  const t = e.target.closest('button, [data-open], [data-clear], [data-close], [data-close-modal], .modal');
+  if (!$('#viewMenu').hidden && !e.target.closest('#viewMenu, #viewBtn')) toggleViewMenu(false);
+  const t = e.target.closest('button, [data-open], [data-clear], [data-close], [data-close-modal], [data-dkey], .modal');
   if (!t) return;
 
-  if (t.matches('.modal') && e.target === t) { t.hidden = true; return; }
-  if (t.dataset.closeModal !== undefined) { $('#modal').hidden = true; sfx('close'); return; }
+  if (t.matches('.modal') && e.target === t) { if (!t.querySelector('[data-sticky]')) closeModal(); return; }
+  if (t.dataset.closeModal !== undefined) { closeModal(); sfx('close'); return; }
   if (t.dataset.close !== undefined) { closeDetail(); return; }
+  if (await authClick(t)) return;
   if (await settingsClick(t)) return;
+  if (await profileClick(t)) return;
+  if (await discoverClick(t)) return;
 
   if (t.dataset.play) {
     e.stopPropagation();
@@ -616,6 +799,7 @@ document.addEventListener('click', async (e) => {
     return;
   }
   if (t.dataset.fav) {
+    e.stopPropagation();
     const g = state.library.games.find((x) => x.id === t.dataset.fav);
     sfx(g.favorite ? 'click' : 'favorite');
     await call(() => api.setFlag(g.id, { favorite: !g.favorite }));
@@ -623,7 +807,7 @@ document.addEventListener('click', async (e) => {
   }
   if (t.dataset.hide) {
     const g = state.library.games.find((x) => x.id === t.dataset.hide);
-    await call(() => api.setFlag(g.id, { hidden: !g.hidden }), g.hidden ? 'Jogo de volta à biblioteca.' : 'Jogo ocultado. Veja em "Ocultos".');
+    await call(() => api.setFlag(g.id, { hidden: !g.hidden }), g.hidden ? 'Jogo de volta à biblioteca.' : 'Jogo ocultado. Veja na aba "Ocultos" da biblioteca.');
     closeDetail();
     return;
   }
@@ -633,8 +817,10 @@ document.addEventListener('click', async (e) => {
   if (t.dataset.section) {
     sfx('page');
     state.section = t.dataset.section; state.store = null; state.drive = null;
+    if (t.dataset.section === 'library') state.filter = 'all';
     render(); $('#view').scrollTop = 0; return;
   }
+  if (t.dataset.filter) { sfx('page'); state.filter = t.dataset.filter; render(); return; }
   if (t.dataset.store) {
     sfx('page');
     state.section = 'library'; state.drive = null; state.store = state.store === t.dataset.store ? null : t.dataset.store;
@@ -642,17 +828,33 @@ document.addEventListener('click', async (e) => {
   }
   if (t.dataset.drive) {
     sfx('page');
-    state.section = 'library'; state.store = null; state.drive = state.drive === t.dataset.drive ? null : t.dataset.drive;
+    state.section = 'library'; state.store = null; state.filter = 'all'; state.drive = state.drive === t.dataset.drive ? null : t.dataset.drive;
     render(); $('#view').scrollTop = 0; return;
   }
   if (t.dataset.clear) { state[t.dataset.clear] = null; render(); return; }
+  if (t.dataset.sortkey) {
+    const k = t.dataset.sortkey;
+    state.sortDir = state.sort === k ? -state.sortDir : 1;
+    state.sort = k;
+    localStorage.setItem('lua.sort', k);
+    sfx('click');
+    render();
+    return;
+  }
+  if (t.dataset.shelf) {
+    const row = document.getElementById(`shelf-${t.dataset.shelf}`);
+    if (row) row.scrollBy({ left: Number(t.dataset.dir) * row.clientWidth * 0.85, behavior: state.settings.fxAnim === false ? 'auto' : 'smooth' });
+    return;
+  }
+  if (t.dataset.libview) { toggleViewMenu(false); sfx('click'); await saveSettings({ libView: t.dataset.libview }); return; }
+  if (t.dataset.gotoLook !== undefined) { toggleViewMenu(false); goToSettings('personalizacao'); return; }
   if (t.dataset.open) { openDetail(t.dataset.open); return; }
-  if (t.dataset.view) { state.layout = t.dataset.view; localStorage.setItem('lua.layout', state.layout); syncToolbar(); render(); return; }
 
   if (t.tagName === 'BUTTON' && !['scan', 'scanBtn'].includes(t.dataset.action || t.id)) sfx('click');
   switch (t.dataset.action || t.id) {
     case 'scan':
     case 'scanBtn': await doScan(); break;
+    case 'viewBtn': toggleViewMenu(); break;
     case 'check-update': state.update = { ...(state.update || {}), state: 'checking' }; render(); state.update = await call(() => api.checkUpdates()) || state.update; render(); break;
     case 'install-update': await call(() => api.installUpdate()); break;
     case 'releases': await call(() => api.openReleases()); break;
@@ -668,9 +870,10 @@ document.addEventListener('click', async (e) => {
 });
 
 document.addEventListener('keydown', (e) => {
-  if (e.target.closest && e.target.closest('.card') && e.key === 'Enter') { openDetail(e.target.closest('.card').dataset.open); return; }
+  if (!$('#auth').hidden) return;
+  if (e.target.closest && e.target.closest('.card, .col-card, .tr:not(.thead)') && e.key === 'Enter') { openDetail(e.target.closest('[data-open]').dataset.open); return; }
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); $('#search').focus(); $('#search').select(); }
-  if (e.key === 'Escape') { if (!$('#modal').hidden) $('#modal').hidden = true; else closeDetail(); }
+  if (e.key === 'Escape') { if (!$('#viewMenu').hidden) toggleViewMenu(false); else if (!$('#modal').hidden) { if (!$('#modal [data-sticky]')) closeModal(); } else closeDetail(); }
   if (e.key === 'F5') { e.preventDefault(); doScan(); }
   if (e.key === 'F11') { e.preventDefault(); saveSettings({ windowMode: state.settings.windowMode === 'fullscreen' ? 'normal' : 'fullscreen' }, { quiet: true }); }
 });
@@ -685,13 +888,13 @@ document.addEventListener('change', async (e) => {
 
 let hoverEl = null;
 document.addEventListener('mouseover', (e) => {
-  const el = e.target.closest && e.target.closest('.card, .nav-item, .side-item, .btn, .choice, .cfg-nav button, .row:not(.head)');
+  const el = e.target.closest && e.target.closest('.card, .nav-item, .side-item, .btn, .choice, .cfg-nav button, .row:not(.head), .col-card, .tr:not(.thead), .d-card');
   if (el === hoverEl) return;
   hoverEl = el;
   if (!el) return;
   sfx('hover');
   const id = el.dataset.open;
-  if (id && (el.classList.contains('card') || el.classList.contains('row'))) setBgArt(state.library.games.find((g) => g.id === id));
+  if (id && el.matches('.card, .row, .col-card, .tr')) setBgArt(state.library.games.find((g) => g.id === id));
 });
 
 let searchTimer;
@@ -699,15 +902,20 @@ $('#search').addEventListener('input', (e) => {
   clearTimeout(searchTimer);
   searchTimer = setTimeout(() => {
     state.search = e.target.value;
-    if (state.section === 'devices' || state.section === 'settings') state.section = 'library';
+    if (state.section !== 'library') state.section = 'library';
     render();
   }, 90);
 });
-$('#sort').addEventListener('change', (e) => { state.sort = e.target.value; localStorage.setItem('lua.sort', state.sort); render(); });
+$('#sort').addEventListener('change', (e) => { state.sort = e.target.value; state.sortDir = 1; localStorage.setItem('lua.sort', state.sort); render(); });
 
 function syncToolbar() {
-  $('#sort').value = state.sort;
-  document.querySelectorAll('#viewToggle button').forEach((b) => b.classList.toggle('active', b.dataset.view === state.layout));
+  if (SORTERS[state.sort] && $('#sort').querySelector(`option[value="${state.sort}"]`)) $('#sort').value = state.sort;
+  const cur = VIEWS.find(([id]) => id === (state.settings.libView || 'posters')) || VIEWS[0];
+  const btn = $('#viewBtn');
+  if (btn) { btn.innerHTML = `${cur[3]}<span>${cur[1]}</span>${ICONS.chevD}`; btn.title = `Modo de exibição: ${cur[1]}`; }
+  const lib = state.section === 'library';
+  $('#sort').hidden = !lib;
+  if (btn) btn.hidden = !lib;
 }
 
 function setScanning(on) {
@@ -732,15 +940,14 @@ async function doScan() {
 function applyLibrary(lib) {
   if (!lib) return;
   state.library = { games: [], drives: [], stores: {}, warnings: [], ...lib };
-  render();
+  if (state.section === 'settings') { renderSidebar(); rerenderPage(); } else if (state.section === 'discover') renderSidebar(); else render();
   if (state.openGameId && $('#drawer').classList.contains('open')) openDetail(state.openGameId);
 }
 
 /* ---------- início ---------- */
 (async function init() {
-  syncToolbar();
   api.onLibrary(applyLibrary);
-  api.onScanState(({ scanning }) => { setScanning(scanning); if (!state.library.scannedAt) render(); });
+  api.onScanState(({ scanning }) => { setScanning(scanning); if (!state.library.scannedAt && state.section === 'library') render(); });
   api.onUpdate((u) => {
     const prev = state.update && state.update.state;
     state.update = u;
@@ -762,7 +969,7 @@ function applyLibrary(lib) {
       const g = state.library.games.find((x) => x.id === started[0]);
       if (g && state.settings.gameQuiet) toast(`Bom jogo! ${g.title} está aberto: a Lua vai ficar quietinha.`);
     }
-    if (state.section === 'settings') rerenderPage(); else render();
+    if (state.section === 'settings') rerenderPage(); else if (state.section === 'library') render();
   });
   api.onSettingsChanged((s) => { state.settings = s; applyAppearance(); render(); });
   api.onDisplays((list) => {
@@ -771,13 +978,16 @@ function applyLibrary(lib) {
     if (before && list.length > before) toast('Novo monitor conectado. Escolha onde a Lua aparece em Configurações, Geral.');
     if (state.section === 'settings' && cfg.tab === 'geral') rerenderPage();
   });
-  const [info, settings, lib, running] = await Promise.all([api.getInfo(), api.getSettings(), api.getLibrary(), api.getRunning()]);
+  if (api.onAccount) api.onAccount(onAccountChanged);
+  const [info, settings, lib, running, accounts] = await Promise.all([api.getInfo(), api.getSettings(), api.getLibrary(), api.getRunning(), api.getAccounts ? api.getAccounts() : null]);
   state.info = info;
   state.settings = settings;
   state.running = running || [];
+  if (accounts) state.accounts = accounts;
   applyAppearance();
   applyLibrary(lib);
+  syncAuth();
   loadProfile();
   cfg.displays = await api.getDisplays().catch(() => []);
-  showWhatsNew(false);
+  if (!state.accounts.needsLogin) showWhatsNew(false);
 })();

@@ -43,6 +43,7 @@ const CI = {
 
 const CFG_TABS = [
   ['computador', 'Computador', CI.pc],
+  ['dispositivos', 'Dispositivos', CI.disk],
   ['perfil', 'Perfil', CI.user],
   ['personalizacao', 'Personalização', CI.palette],
   ['desempenho', 'Desempenho', CI.gauge],
@@ -63,21 +64,15 @@ const cfg = {
 /* ---------- pedaços reutilizáveis ---------- */
 const sw = (key, title, desc, extra = '') => `<label class="setting"><div class="txt"><div class="t">${title}${extra}</div><div class="d">${desc}</div></div><span class="switch"><input type="checkbox" data-setting="${key}" ${state.settings[key] ? 'checked' : ''}/><span></span></span></label>`;
 
-function slider(key, title, desc, { min = 0, max = 100, unit = '%' } = {}) {
+function slider(key, title, desc, { min = 0, max = 100, unit = '%', step = 1 } = {}) {
   const v = state.settings[key];
   const p = ((v - min) / (max - min)) * 100;
   return `<div class="setting"><div class="txt"><div class="t">${title}</div><div class="d">${desc}</div></div>
-    <div class="slider"><input type="range" min="${min}" max="${max}" value="${v}" data-range="${key}" style="--p:${p}%" aria-label="${esc(title)}"/><output>${v}${unit}</output></div></div>`;
+    <div class="slider"><input type="range" min="${min}" max="${max}" step="${step}" value="${v}" data-range="${key}" data-unit="${unit}" style="--p:${p}%" aria-label="${esc(title)}"/><output>${v}${unit === '%' ? '%' : ' ' + unit}</output></div></div>`;
 }
 
 const pageTitle = (title, desc, right = '') => `<div class="page-title"><div class="grow"><h2>${title}</h2><p>${desc}</p></div>${right}</div>`;
 const check = `<span class="check">${CI.check}</span>`;
-
-function avatarHtml(p, cls = '') {
-  if (p && p.avatar) return `<span class="avatar ${cls}"><img alt="" src="${esc(coverUrl(p.avatar))}?v=${encodeURIComponent(p.avatar.length)}"/></span>`;
-  if (p && p.name) return `<span class="avatar ${cls}">${esc(p.name.trim()[0].toUpperCase())}</span>`;
-  return `<span class="avatar ${cls}">${CI.user}</span>`;
-}
 
 function hoursText(minutes) {
   if (!minutes) return '0 h';
@@ -87,10 +82,12 @@ function hoursText(minutes) {
 }
 
 /* ---------- tela ---------- */
+const cfgPages = () => ({ computador: pageComputer, dispositivos: pageDevices, perfil: pageProfile, personalizacao: pageLook, desempenho: pagePerf, sons: pageSounds, geral: pageGeneral, sobre: pageAbout });
+
 function renderSettings(view) {
   if (!CFG_TABS.some(([id]) => id === cfg.tab)) cfg.tab = 'computador';
   const nav = CFG_TABS.map(([id, label, icon]) => `<button class="${cfg.tab === id ? 'active' : ''}" data-cfgtab="${id}"><span class="ic">${icon}</span><span>${label}</span></button>`).join('');
-  const pages = { computador: pageComputer, perfil: pageProfile, personalizacao: pageLook, desempenho: pagePerf, sons: pageSounds, geral: pageGeneral, sobre: pageAbout };
+  const pages = cfgPages();
   view.innerHTML = `<div class="view-head"><h1>Configurações</h1></div>
     <div class="cfg"><nav class="cfg-nav">${nav}</nav><div class="cfg-page" id="cfgPage">${pages[cfg.tab]()}</div></div>`;
   loadTabData();
@@ -101,7 +98,7 @@ function rerenderPage() {
   const el = document.getElementById('cfgPage');
   if (!el) return;
   const scroll = $('#view').scrollTop;
-  const pages = { computador: pageComputer, perfil: pageProfile, personalizacao: pageLook, desempenho: pagePerf, sons: pageSounds, geral: pageGeneral, sobre: pageAbout };
+  const pages = cfgPages();
   el.innerHTML = pages[cfg.tab]();
   el.style.animation = 'none';
   $('#view').scrollTop = scroll;
@@ -120,12 +117,6 @@ async function loadHardware(force) {
   cfg.hardware = await call(() => api.getHardware(force));
   cfg.hwLoading = false;
   rerenderPage();
-}
-
-async function loadProfile() {
-  const r = await call(() => api.getProfile());
-  if (r) { cfg.profile = r.profile; cfg.stats = r.stats; }
-  renderSideProfile();
 }
 
 function goToSettings(tab) {
@@ -188,44 +179,10 @@ function pageComputer() {
     </div>`;
 }
 
-/* ---------- Perfil ---------- */
-function pageProfile() {
-  const p = cfg.profile || { name: '', phrase: '', favoriteGameId: '', avatar: '' };
-  const st = cfg.stats || { minutes: 0, played: 0, achieved: 0, achTotal: 0 };
-  const games = state.library.games.slice().sort((a, b) => a.title.localeCompare(b.title, 'pt-BR'));
-  const fav = games.find((g) => g.id === p.favoriteGameId);
-  const bg = fav && fav.cover ? `style="background-image:url('${esc(coverUrl(fav.cover))}')"` : '';
-  const options = `<option value="">Nenhum</option>${games.map((g) => `<option value="${esc(g.id)}" ${g.id === p.favoriteGameId ? 'selected' : ''}>${esc(g.title)}</option>`).join('')}`;
-  const top = state.library.games.filter((g) => g.playMinutes > 0).sort((a, b) => b.playMinutes - a.playMinutes).slice(0, 5);
-  const max = top.length ? top[0].playMinutes : 1;
-  const topHtml = top.length ? top.map((g) => `<div class="top-item" data-open="${esc(g.id)}" style="cursor:pointer"><div class="thumb">${coverHtml(g)}</div><div class="tt"><b>${esc(g.title)}</b><span class="bar"><i style="width:${Math.max(3, (g.playMinutes / max) * 100).toFixed(1)}%"></i></span></div><div class="th">${hoursText(g.playMinutes)}</div></div>`).join('')
-    : '<div class="note" style="padding:0">Ainda sem horas registradas. Abra um jogo e a Lua começa a contar.</div>';
-
-  return pageTitle('Perfil', 'Quem joga por aqui.') + `
-    <div class="profile-card"><div class="pbg" ${bg}></div>
-      <div class="profile-in">
-        <button class="avatar-big" data-action="pick-avatar" title="Trocar foto de perfil">${avatarHtml(p)}<span class="cam">${CI.camera}<span>Trocar foto</span></span></button>
-        <div class="profile-main">
-          <input class="p-name" data-profile="name" maxlength="40" placeholder="Seu nome" value="${esc(p.name)}" spellcheck="false"/>
-          <div class="p-row">
-            <textarea class="p-phrase" data-profile="phrase" maxlength="120" placeholder="Escreva uma frase sua…" spellcheck="false">${esc(p.phrase)}</textarea>
-            <label class="p-fav" title="Escolher jogo favorito">
-              <div class="pf-cover">${fav ? coverHtml(fav) : CI.gamepad}</div>
-              <div class="pf-txt"><small>Jogo favorito</small><b>${fav ? esc(fav.title) : 'Escolher…'}</b></div>
-              <select data-profile="favoriteGameId" aria-label="Jogo favorito">${options}</select>
-            </label>
-          </div>
-          ${p.avatar ? '<div><button class="link-btn" data-action="remove-avatar">Remover foto</button></div>' : ''}
-        </div>
-      </div>
-    </div>
-    <div class="stats">
-      <div class="stat"><div class="sic">${CI.clock}</div><div><div class="n">${hoursText(st.minutes)}</div><div class="l">Horas jogadas</div></div></div>
-      <div class="stat"><div class="sic">${CI.gamepad}</div><div><div class="n">${st.played}</div><div class="l">${st.played === 1 ? 'Jogo jogado' : 'Jogos jogados'}${st.games ? ` de ${st.games}` : ''}</div></div></div>
-      <div class="stat"><div class="sic">${CI.trophy}</div><div><div class="n">${st.achieved}</div><div class="l">Conquistas totais${st.achTotal ? ` de ${st.achTotal}` : ''}</div></div></div>
-    </div>
-    <div class="panel"><h3>Mais jogados</h3><div class="top-list">${topHtml}</div>
-      <div class="note">As horas vêm da Steam e do tempo que a Lua mede enquanto um jogo de qualquer loja está aberto. As conquistas vêm da Steam.</div></div>`;
+/* ---------- Dispositivos ---------- */
+function pageDevices() {
+  const n = state.library.drives.length;
+  return pageTitle('Dispositivos', `${n} ${n === 1 ? 'unidade conectada' : 'unidades conectadas'}. Veja o espaço de cada disco e os jogos instalados nele.`, `<button class="btn small" data-action="scan">${CI.refresh} Procurar de novo</button>`) + devicesHtml();
 }
 
 /* ---------- Personalização ---------- */
@@ -238,18 +195,26 @@ function pageLook() {
       <div class="tc-prev"><i style="width:34%;background:${t.accent}"></i><i style="width:20%;background:${t.accent2}"></i><i style="width:14%;background:${t.text};opacity:.3"></i></div></button>`;
   const dark = T.THEMES.filter((t) => t.kind === 'dark').map(themeCard).join('');
   const light = T.THEMES.filter((t) => t.kind === 'light').map(themeCard).join('');
+  const moon = T.resolveMoon(look.theme, s);
   const colorPick = (key, label, value) => `<div class="color-pick"><input type="color" data-color="${key}" value="${esc(value)}" aria-label="${label}"/><div class="ct"><b>${label}</b><small>${s[key] ? esc(value) : 'do tema'}</small></div>${s[key] ? `<button class="link-btn" data-reset-color="${key}">Usar do tema</button>` : ''}</div>`;
   const fonts = T.FONTS.map((f) => `<button class="choice font-card ${s.font === f.id ? 'active' : ''}" data-font="${f.id}">${check}<span class="sample" style="font-family:${esc(f.family)}">Aa</span><div class="ct"><b style="font-family:${esc(f.family)}">${esc(f.name)}</b><small>${esc(f.desc)}</small></div></button>`).join('');
+  const phases = T.PHASE_NAMES.map(([id, name]) => `<button class="phase ${(s.moonPhase || 'tema') === id ? 'active' : ''}" data-phase="${id}" title="${esc(name)}">${id === 'tema' ? T.moonIcon(look.theme, 30) : T.moonIcon(look.theme, 30, { ...s, moonPhase: id })}<span>${esc(name)}</span></button>`).join('');
   return pageTitle('Personalização', 'Temas inspirados na lua e cada detalhe do visual.', `<button class="btn small" data-action="reset-look">${CI.refresh} Restaurar padrão</button>`) + `
     <div class="panel"><h3>Temas</h3>
       <div class="group-label">Escuros</div><div class="choices wide">${dark}</div>
       <div class="group-label">Claros</div><div class="choices wide">${light}</div>
     </div>
-    <div class="panel"><h3>Cores</h3><div class="colors">
+    <div class="panel"><h3>Cores</h3><div class="colors four">
       ${colorPick('accentColor', 'Cor de destaque', look.accent)}
       ${colorPick('bgColor', 'Cor de fundo', look.bg)}
       ${colorPick('textColor', 'Cor do texto', look.text)}
-    </div></div>
+      ${colorPick('moonColor', 'Cor da Lua', moon.ring || moon.b)}
+    </div>
+      <div class="moon-row"><div class="moon-prev" id="moonPrev">${T.appIcon(s, 64)}</div>
+        <div class="txt"><div class="t">Ícone da Lua</div><div class="d">Muda com o tema e com a cor da Lua: no topo da barra lateral e na barra de tarefas do Windows.</div>
+          <div class="phases">${phases}</div></div></div>
+    </div>
+    ${libraryLookHtml()}
     <div class="panel"><h3>Efeitos</h3>
       ${slider('transparency', 'Transparência', 'Deixa os painéis translúcidos, mostrando o fundo atrás deles.')}
       ${slider('blur', 'Desfoque', 'Quanto o fundo fica embaçado atrás dos painéis e das capas.')}
@@ -260,6 +225,36 @@ function pageLook() {
       ${slider('radius', 'Bordas', 'Do quadrado (0%) ao bem arredondado (100%).')}
       ${slider('spacing', 'Espaçamento', 'Do compacto (0%) ao bem espaçado (100%).')}
     </div>`;
+}
+
+/** Personalização da biblioteca: modo de exibição, capas e prateleiras. */
+function libraryLookHtml() {
+  const s = state.settings;
+  const cur = s.libView || 'posters';
+  const modes = VIEWS.map(([id, name, desc, icon]) => `<button class="choice col view-card ${cur === id ? 'active' : ''}" data-libview="${id}">${check}<span class="vic">${icon}</span><div class="ct"><b>${name}</b><small>${desc}</small></div></button>`).join('');
+  const cols = [[0, 'Automático'], [2, '2'], [3, '3'], [4, '4'], [5, '5'], [6, '6'], [7, '7'], [8, '8'], [9, '9'], [10, '10']];
+  const on = (s.libShelves || []).filter((x) => x.on).map((x) => SHELF_NAMES[x.id]);
+  return `<div class="panel"><h3>Biblioteca</h3>
+      <div class="choices views">${modes}</div>
+      <div class="setting"><div class="txt"><div class="t">Prateleiras</div><div class="d">${on.length ? esc(on.join(', ')) : 'Nenhuma prateleira ligada'}. Ordem e quais aparecem.</div></div><button class="btn small" data-action="organize-shelves">${CI.sliders} Organizar</button></div>
+      <div class="setting"><div class="txt"><div class="t">Capas por linha</div><div class="d">No automático, segue o tamanho das capas.</div></div>
+        <select data-libcols aria-label="Capas por linha">${cols.map(([v, l]) => `<option value="${v}" ${Number(s.libColumns) === v ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
+      ${slider('libCoverSize', 'Tamanho das capas', 'Largura das capas nos modos Pôsteres, Banners, Prateleiras e Mosaico.', { min: 120, max: 300, unit: 'px', step: 5 })}
+      ${sw('libCaption', 'Nome e horas embaixo da capa', 'Desligado, fica só a capa (o nome aparece ao passar o mouse).')}
+      ${sw('libStoreBadge', 'Indicador da loja na capa', 'Uma etiqueta pequena com o ícone e o nome da loja de origem.')}
+      ${sw('libHero', 'Destaque "Continue jogando"', 'O último jogo aberto aparece grande no topo da biblioteca.')}
+    </div>`;
+}
+
+function shelvesModal() {
+  const list = state.settings.libShelves || [];
+  const rows = list.map((x, i) => `<div class="shelf-cfg ${x.on ? '' : 'off'}">
+      <span class="switch"><input type="checkbox" data-shelf-toggle="${x.id}" ${x.on ? 'checked' : ''}/><span></span></span>
+      <span class="grow">${esc(SHELF_NAMES[x.id])}</span>
+      <button class="icon-btn" data-shelf-move="${x.id}" data-dir="-1" ${i === 0 ? 'disabled' : ''} title="Subir">${ICONS.chevL}</button>
+      <button class="icon-btn" data-shelf-move="${x.id}" data-dir="1" ${i === list.length - 1 ? 'disabled' : ''} title="Descer">${ICONS.chevR}</button></div>`).join('');
+  return `<div class="kicker">Biblioteca</div><h2>Organizar prateleiras</h2><p class="muted">Ligue as prateleiras que quer ver no modo Prateleiras e mude a ordem com as setas.</p>
+    <div class="shelf-list">${rows}</div><div class="modal-actions"><button class="btn primary" data-close-modal>Pronto</button></div>`;
 }
 
 /* ---------- Desempenho ---------- */
@@ -405,26 +400,6 @@ function pageAbout() {
     <div class="credits">Electron ${esc(state.info.electron || '')} · Chromium ${esc(state.info.chrome || '')} · Sons dos pacotes vindos do Vault</div>`;
 }
 
-/* ---------- barra lateral: perfil ---------- */
-function renderSideProfile() {
-  const el = document.getElementById('sideProfile');
-  if (!el) return;
-  const p = cfg.profile || {};
-  const st = cfg.stats;
-  el.innerHTML = `${avatarHtml(p)}<span class="who"><b>${esc(p.name || 'Seu perfil')}</b><span>${st ? `${hoursText(st.minutes)} jogadas` : 'Toque para editar'}</span></span>`;
-}
-
-/* ---------- eventos das configurações ---------- */
-let profileTimer = null;
-function saveProfileSoon(patch) {
-  cfg.profile = { ...cfg.profile, ...patch };
-  clearTimeout(profileTimer);
-  profileTimer = setTimeout(async () => {
-    const p = await call(() => api.setProfile(patch));
-    if (p) { cfg.profile = p; renderSideProfile(); }
-  }, 450);
-}
-
 /** Trata cliques das telas de configuração. Devolve true se tratou. */
 async function settingsClick(t) {
   if (t.dataset.cfgtab) {
@@ -436,7 +411,19 @@ async function settingsClick(t) {
     return true;
   }
   if (t.dataset.goto) { sfx('page'); goToSettings(t.dataset.goto); return true; }
-  if (t.dataset.theme) { sfx('click'); await saveSettings({ theme: t.dataset.theme, accentColor: '', bgColor: '', textColor: '' }); return true; }
+  if (t.dataset.theme) { sfx('click'); await saveSettings({ theme: t.dataset.theme, accentColor: '', bgColor: '', textColor: '', moonColor: '' }); return true; }
+  if (t.dataset.phase) { sfx('click'); await saveSettings({ moonPhase: t.dataset.phase }); return true; }
+  if (t.dataset.shelfMove) {
+    const list = (state.settings.libShelves || []).map((x) => ({ ...x }));
+    const i = list.findIndex((x) => x.id === t.dataset.shelfMove);
+    const j = i + Number(t.dataset.dir);
+    if (i < 0 || j < 0 || j >= list.length) return true;
+    [list[i], list[j]] = [list[j], list[i]];
+    sfx('click');
+    await saveSettings({ libShelves: list }, { quiet: true });
+    openModal(shelvesModal());
+    return true;
+  }
   if (t.dataset.font) { sfx('click'); await saveSettings({ font: t.dataset.font }); return true; }
   if (t.dataset.resetColor) { sfx('click'); await saveSettings({ [t.dataset.resetColor]: '' }); return true; }
   if (t.dataset.preset) { sfx('click'); await saveSettings({ perfPreset: t.dataset.preset }); return true; }
@@ -453,16 +440,10 @@ async function settingsClick(t) {
   }
   switch (t.dataset.action) {
     case 'hw-refresh': sfx('click'); loadHardware(true); return true;
-    case 'pick-avatar': {
-      sfx('click');
-      const p = await call(() => api.pickAvatar());
-      if (p) { cfg.profile = p; renderSideProfile(); rerenderPage(); sfx('success'); }
-      return true;
-    }
-    case 'remove-avatar': { sfx('click'); const p = await call(() => api.removeAvatar()); if (p) { cfg.profile = p; renderSideProfile(); rerenderPage(); } return true; }
+    case 'organize-shelves': sfx('click'); openModal(shelvesModal()); return true;
     case 'reset-look': {
       sfx('click');
-      await saveSettings({ theme: 'crescente', accentColor: '', bgColor: '', textColor: '', transparency: 0, blur: 40, shadows: 60, font: 'segoe', radius: 50, spacing: 50 });
+      await saveSettings({ theme: 'crescente', accentColor: '', bgColor: '', textColor: '', moonColor: '', moonPhase: 'tema', transparency: 0, blur: 40, shadows: 60, font: 'segoe', radius: 50, spacing: 50 });
       toast('Visual padrão restaurado.');
       return true;
     }
@@ -479,17 +460,22 @@ document.addEventListener('input', (e) => {
     const v = Number(el.value);
     el.style.setProperty('--p', `${((v - el.min) / (el.max - el.min)) * 100}%`);
     const out = el.parentElement.querySelector('output');
-    if (out) out.textContent = `${v}%`;
+    const unit = el.dataset.unit || '%';
+    if (out) out.textContent = unit === '%' ? `${v}%` : `${v} ${unit}`;
     const preview = { ...state.settings, [key]: v };
     window.LuaTheme.applySettings(preview, { persist: false });
     if (key === 'sfxVolume' || key === 'musicVolume') LuaSound.configure(preview);
     return;
   }
   if (el.dataset && el.dataset.color) {
-    window.LuaTheme.applySettings({ ...state.settings, [el.dataset.color]: el.value }, { persist: false });
-    return;
+    const preview = { ...state.settings, [el.dataset.color]: el.value };
+    window.LuaTheme.applySettings(preview, { persist: false });
+    const icon = window.LuaTheme.appIcon(preview, 42);
+    const brand = document.getElementById('brandIcon');
+    if (brand) brand.innerHTML = icon;
+    const prev = document.getElementById('moonPrev');
+    if (prev) prev.innerHTML = window.LuaTheme.appIcon(preview, 64);
   }
-  if (el.dataset && el.dataset.profile && el.tagName !== 'SELECT') saveProfileSoon({ [el.dataset.profile]: el.value });
 });
 
 document.addEventListener('change', async (e) => {
@@ -497,9 +483,12 @@ document.addEventListener('change', async (e) => {
   if (!el.dataset) return;
   if (el.dataset.range) { await saveSettings({ [el.dataset.range]: Number(el.value) }, { quiet: true }); if (el.dataset.range === 'sfxVolume') sfx('click'); return; }
   if (el.dataset.color) { await saveSettings({ [el.dataset.color]: el.value }); return; }
-  if (el.dataset.profile === 'favoriteGameId') {
-    const p = await call(() => api.setProfile({ favoriteGameId: el.value }));
-    if (p) { cfg.profile = p; rerenderPage(); sfx('favorite'); }
+  if (el.dataset.libcols !== undefined) { sfx('click'); await saveSettings({ libColumns: Number(el.value) }, { quiet: true }); return; }
+  if (el.dataset.shelfToggle) {
+    const list = (state.settings.libShelves || []).map((x) => (x.id === el.dataset.shelfToggle ? { ...x, on: el.checked } : { ...x }));
+    sfx('toggle', el.checked);
+    await saveSettings({ libShelves: list }, { quiet: true });
+    openModal(shelvesModal());
     return;
   }
   if (el.dataset.sfx) {

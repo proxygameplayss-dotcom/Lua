@@ -31,19 +31,25 @@ Baixe a versão mais recente na página de **[Releases](https://github.com/proxy
 
 ## O que a Lua faz
 
-- **Biblioteca unificada**: todos os jogos instalados, de todas as lojas, em grade ou lista, com busca (Ctrl+K), ordenação, favoritos e jogos ocultos.
+- **Biblioteca unificada**: todos os jogos instalados, de todas as lojas, com busca (Ctrl+K), ordenação, favoritos e jogos ocultos, em 7 modos de exibição: Pôsteres, Banners, Coluna, Detalhes, Lista, Prateleiras e Mosaico.
+- **Descobrir**: jogos em alta na Steam e na GOG, os grátis da Epic Games e o catálogo da Battle.net, com sugestões de uma IA leve que roda no seu computador e aprende com a sua biblioteca, com os gêneros que você escolhe e com o que você curte.
+- **Contas**: cada pessoa com o seu perfil, @usuário e senha, insígnias (comuns, raras, épicas, lendárias e a única, personalizável), banner e foto que aceitam GIF.
 - **Dispositivos de armazenamento**: identifica SSD NVMe, SSD, HD, HDs externos, pendrives e unidades de rede, mostrando quanto espaço os jogos ocupam em cada um.
 - **Varredura profunda**: encontra bibliotecas da Steam e pastas do Xbox em qualquer unidade, inclusive em HDs externos que a loja não conhece.
 - **Lojas e jogos em discos diferentes**: mostra em qual disco está o aplicativo de cada loja e em qual estão os jogos dele (ex: Steam no SSD C: e jogos no HD D:).
 - **Conectou, apareceu**: ao plugar um HD externo, a biblioteca se atualiza sozinha. Jogos de unidades desconectadas ficam marcados como indisponíveis até a unidade voltar.
 - **Jogar com um clique**: cada jogo é aberto pela loja de origem, do jeito certo.
-- **Perfil e tempo de jogo**: foto, nome, frase, jogo favorito, horas jogadas (Steam e medidas pela própria Lua em qualquer loja), jogos jogados e conquistas da Steam.
-- **Do seu jeito**: 10 temas inspirados na lua (5 escuros e 5 claros), cores de destaque, fundo e texto, transparência, desfoque, sombras, 9 fontes, bordas e espaçamento.
+- **Perfil e tempo de jogo**: foto, banner, moldura, nome, frase, jogo favorito, horas jogadas (Steam e medidas pela própria Lua em qualquer loja), jogos jogados e conquistas da Steam.
+- **Do seu jeito**: 10 temas inspirados na lua (5 escuros e 5 claros), com o ícone da Lua mudando junto, cores de destaque, fundo, texto e da Lua, transparência, desfoque, sombras, 9 fontes, bordas e espaçamento.
 - **Desempenho**: perfis Leve, Equilibrado e Cinemático, com cada efeito ajustável e limite de FPS da interface.
 - **Sons**: 6 pacotes de efeitos, som para cada ação (inclusive arquivos seus) e 6 músicas ambiente geradas na hora.
 - **Janela e monitores**: janela normal, sem bordas ou tela cheia, escolha do monitor, bandeja do sistema e iniciar com o Windows.
 - **Computador**: sistema, placa-mãe, processador, placa de vídeo, memória e discos da sua máquina.
 - **Atualizações automáticas** com janela de novidades a cada nova versão.
+
+![Descobrir](docs/descobrir.png)
+
+![Perfil](docs/perfil.png)
 
 ![Dispositivos](docs/dispositivos.png)
 
@@ -62,9 +68,11 @@ Baixe a versão mais recente na página de **[Releases](https://github.com/proxy
 
 **Capas:** Steam e Epic usam a arte do próprio launcher; GOG usa a API pública da GOG; para os demais a Lua procura a capa da Steam pelo nome do jogo e, se não houver, a imagem do artigo na Wikipédia. Sem nenhuma capa, mostra o ícone do jogo.
 
+**Descobrir:** usa as listas públicas de cada loja: a busca da Steam (mais vendidos, lançamentos em alta e mais vendidos por gênero), o catálogo da GOG ordenado por tendência e as promoções grátis da Epic Games. A Battle.net não divulga uma lista de populares, então aparece o catálogo dela. Os gêneros dos seus jogos vêm da página de cada jogo na Steam.
+
 Se algum jogo não aparecer, abra **Configurações > Geral > Diagnóstico da varredura**, clique em **Copiar diagnóstico** e envie junto com o relato.
 
-Tudo é lido localmente. A Lua não pede login em nenhuma loja e não envia seus dados para lugar nenhum; a internet é usada apenas para baixar capas, trailers (só com "Fundos animados em vídeo" ligado) e verificar atualizações.
+Tudo é lido localmente. A Lua não pede login em nenhuma loja e não envia seus dados para lugar nenhum; a internet é usada apenas para baixar capas, trailers (só com "Fundos animados em vídeo" ligado), as listas da tela Descobrir e verificar atualizações. As sugestões do Descobrir são calculadas no seu computador e as contas ficam só nele.
 
 As fontes incluídas são livres (SIL Open Font License, veja `src/renderer/fonts/LICENSES.txt`).
 

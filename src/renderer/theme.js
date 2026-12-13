@@ -46,29 +46,74 @@
   };
   const mix = (a, b, t) => { const x = hexToRgb(a); const y = hexToRgb(b); return x && y ? rgbToHex(x.map((v, i) => v + (y[i] - v) * t)) : a; };
 
-  /** Ícone do tema: a lua daquela cor, na fase do tema. */
-  function moonIcon(theme, size = 44) {
-    const m = theme.moon;
-    const id = 'mg-' + theme.id;
-    const glow = theme.accent;
-    let shadow = '';
-    if (m.phase > 0) {
-      // sombra da fase: um disco escuro deslocado
-      const dx = 30 * (1 - m.phase) + 8;
-      shadow = `<circle cx="${32 + dx}" cy="${30 - dx * 0.25}" r="21" fill="${theme.kind === 'dark' ? theme.bg : mix(theme.bg, theme.text, 0.08)}" opacity=".92"/>`;
+  let uid = 0;
+  const PHASES = { cheia: 0, gibosa: 0.22, crescente: 0.55, fina: 0.8 };
+  const PHASE_NAMES = [['tema', 'Do tema'], ['cheia', 'Cheia'], ['gibosa', 'Gibosa'], ['crescente', 'Crescente'], ['fina', 'Fina'], ['eclipse', 'Eclipse']];
+
+  /** A lua do tema, com a cor e a fase escolhidas em Personalização. */
+  function resolveMoon(theme, s) {
+    let m = { ...theme.moon };
+    const phase = s && s.moonPhase && s.moonPhase !== 'tema' ? s.moonPhase : null;
+    const color = s && /^#[0-9a-f]{6}$/i.test(s.moonColor || '') ? s.moonColor : '';
+    if (phase === 'eclipse') m = { a: '#161616', b: '#000000', phase: 0, ring: color || theme.accent };
+    else if (phase) {
+      if (m.ring) m = { a: '#fbf6e8', b: theme.accent, phase: 0 };
+      m.phase = PHASES[phase];
     }
-    const craters = m.craters ? `<circle cx="26" cy="27" r="3.4" fill="${m.craters}" opacity=".7"/><circle cx="37" cy="37" r="4.6" fill="${m.craters}" opacity=".6"/><circle cx="35" cy="24" r="2" fill="${m.craters}" opacity=".7"/>`
-      : `<circle cx="25" cy="28" r="3" fill="${m.b}" opacity=".35"/><circle cx="37" cy="37" r="4" fill="${m.b}" opacity=".28"/><circle cx="36" cy="25" r="1.8" fill="${m.b}" opacity=".35"/>`;
-    const ring = m.ring ? `<circle cx="32" cy="32" r="21.5" fill="none" stroke="${m.ring}" stroke-width="2.4" opacity=".95"/><circle cx="32" cy="32" r="25" fill="none" stroke="${m.ring}" stroke-width="1" opacity=".35"/>` : '';
+    if (color && phase !== 'eclipse') {
+      if (m.ring) m.ring = color;
+      else { m.a = mix(color, '#ffffff', 0.62); m.b = color; if (m.craters) m.craters = mix(color, '#ffffff', 0.3); }
+    }
+    return m;
+  }
+
+  /** Desenho da lua (disco, crateras, sombra da fase, anel do eclipse). */
+  function moonShape(m, { cx = 32, cy = 32, r = 20, shadow = '#000', glow, id }) {
+    const k = r / 20;
+    let shade = '';
+    if (m.phase > 0) {
+      const dx = (30 * (1 - m.phase) + 8) * k;
+      shade = `<circle cx="${cx + dx}" cy="${cy - 2 * k - dx * 0.25}" r="${21 * k}" fill="${shadow}" opacity=".93"/>`;
+    }
+    const cr = (x, y, rr, o, c) => `<circle cx="${cx + (x - 32) * k}" cy="${cy + (y - 32) * k}" r="${rr * k}" fill="${c}" opacity="${o}"/>`;
+    const craters = m.craters ? cr(26, 27, 3.4, 0.7, m.craters) + cr(37, 37, 4.6, 0.6, m.craters) + cr(35, 24, 2, 0.7, m.craters)
+      : cr(25, 28, 3, 0.35, m.b) + cr(37, 37, 4, 0.28, m.b) + cr(36, 25, 1.8, 0.35, m.b);
+    const ring = m.ring ? `<circle cx="${cx}" cy="${cy}" r="${r + 1.5 * k}" fill="none" stroke="${m.ring}" stroke-width="${2.4 * k}" opacity=".95"/><circle cx="${cx}" cy="${cy}" r="${r + 5 * k}" fill="none" stroke="${m.ring}" stroke-width="${1 * k}" opacity=".35"/>` : '';
+    return `<defs><radialGradient id="${id}" cx="38%" cy="34%" r="70%"><stop offset="0" stop-color="${m.a}"/><stop offset="1" stop-color="${m.b}"/></radialGradient>
+      <clipPath id="${id}c"><circle cx="${cx}" cy="${cy}" r="${r}"/></clipPath></defs>
+      ${glow ? `<circle cx="${cx}" cy="${cy}" r="${r + 7 * k}" fill="${glow}" opacity=".16"/>` : ''}${ring}
+      <circle cx="${cx}" cy="${cy}" r="${r}" fill="url(#${id})"/>
+      <g clip-path="url(#${id}c)">${m.ring ? '' : craters}${shade}</g>`;
+  }
+
+  /** Ícone do tema: a lua daquela cor, na fase do tema. */
+  function moonIcon(theme, size = 44, s = null) {
+    const m = s ? resolveMoon(theme, s) : theme.moon;
+    const id = `mg${++uid}`;
+    const shadow = theme.kind === 'dark' ? theme.bg : mix(theme.bg, theme.text, 0.08);
     const sparkle = m.sparkle ? `<path d="M50 10l1.4 3.6L55 15l-3.6 1.4L50 20l-1.4-3.6L45 15l3.6-1.4z" fill="${theme.accent}"/>` : '';
     return `<svg class="moon-icon" viewBox="0 0 64 64" width="${size}" height="${size}" style="width:${size}px;height:${size}px" aria-hidden="true">
-      <defs><radialGradient id="${id}" cx="38%" cy="34%" r="70%"><stop offset="0" stop-color="${m.a}"/><stop offset="1" stop-color="${m.b}"/></radialGradient>
-      <clipPath id="${id}c"><circle cx="32" cy="32" r="20"/></clipPath></defs>
-      <circle cx="32" cy="32" r="27" fill="${glow}" opacity=".16"/>
-      ${ring}
-      <circle cx="32" cy="32" r="20" fill="url(#${id})"/>
-      <g clip-path="url(#${id}c)">${m.ring ? '' : craters}${shadow}</g>
-      ${sparkle}
+      ${moonShape(m, { shadow, glow: theme.accent, id })}${sparkle}</svg>`;
+  }
+
+  /** Ícone do aplicativo no tema atual: quadrado arredondado com a lua. */
+  function appIcon(s, size = 40, { raw = false } = {}) {
+    const look = computeLook(s || {});
+    const t = look.theme;
+    const m = resolveMoon(t, s || {});
+    const id = `ai${++uid}`;
+    const top = look.kind === 'dark' ? mix(look.bg, look.accent2, 0.3) : mix(look.accent2, '#000000', 0.18);
+    const bottom = look.kind === 'dark' ? mix(look.bg, '#000000', 0.25) : mix(look.accent2, '#000000', 0.5);
+    const star = (x, y, r, o) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#fff" opacity="${o}"/>`;
+    const attrs = raw ? `xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}"` : `class="app-icon" width="${size}" height="${size}" style="width:${size}px;height:${size}px" aria-hidden="true"`;
+    return `<svg ${attrs} viewBox="0 0 64 64">
+      <defs><linearGradient id="${id}b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${top}"/><stop offset="1" stop-color="${bottom}"/></linearGradient>
+      <filter id="${id}f" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="3.2"/></filter></defs>
+      <rect x="2" y="2" width="60" height="60" rx="15" fill="url(#${id}b)"/>
+      <rect x="2.5" y="2.5" width="59" height="59" rx="14.5" fill="none" stroke="#fff" stroke-opacity=".1"/>
+      <circle cx="30" cy="34" r="19" fill="${m.ring || m.b}" opacity=".45" filter="url(#${id}f)"/>
+      ${moonShape(m, { cx: 30, cy: 34, r: 17, shadow: bottom, id: `${id}m` })}
+      ${star(48, 14, 1.6, 0.9)}${star(53, 23, 1, 0.6)}${star(42, 10, 0.8, 0.5)}
     </svg>`;
   }
 
@@ -108,7 +153,7 @@
       'no-dynbg': s.fxDynBg === false,
       'fps-30': s.uiFps === 30,
     };
-    return { vars, classes, kind, bg, text, accent, theme: t };
+    return { vars, classes, kind, bg, text, accent, accent2, theme: t };
   }
 
   function apply(look) {
@@ -122,7 +167,10 @@
     const look = computeLook(s);
     apply(look);
     if (persist) {
-      try { localStorage.setItem('lua.look', JSON.stringify({ vars: look.vars, classes: look.classes, kind: look.kind })); } catch { /* sem espaço */ }
+      try {
+        localStorage.setItem('lua.look', JSON.stringify({ vars: look.vars, classes: look.classes, kind: look.kind }));
+        localStorage.setItem('lua.moon', JSON.stringify({ theme: s.theme, accentColor: s.accentColor, bgColor: s.bgColor, textColor: s.textColor, moonColor: s.moonColor, moonPhase: s.moonPhase }));
+      } catch { /* sem espaço */ }
     }
     return look;
   }
@@ -133,5 +181,14 @@
     if (saved && saved.vars) apply(saved);
   } catch { /* primeira vez */ }
 
-  window.LuaTheme = { THEMES, FONTS, moonIcon, computeLook, applySettings, luminance, mix };
+  // Ícone da barra lateral já no tema certo, antes do resto carregar
+  document.addEventListener('DOMContentLoaded', () => {
+    const el = document.getElementById('brandIcon');
+    if (!el || el.innerHTML) return;
+    let saved = null;
+    try { saved = JSON.parse(localStorage.getItem('lua.moon') || 'null'); } catch { saved = null; }
+    el.innerHTML = appIcon(saved || {}, 42);
+  });
+
+  window.LuaTheme = { THEMES, FONTS, PHASE_NAMES, moonIcon, appIcon, resolveMoon, computeLook, applySettings, luminance, mix };
 })();

@@ -9,6 +9,13 @@ const FONTS = ['segoe', 'manrope', 'outfit', 'nunito', 'quicksand', 'fredoka', '
 const PACKS = ['cristal', 'suave', 'arcade', 'scifi', 'bolhas', 'mecanico'];
 const MUSIC = ['luar', 'mare', 'constelacao', 'eclipse', 'aurora', 'orvalho'];
 const SOUND_EVENTS = ['click', 'hover', 'open', 'close', 'page', 'toggle', 'toast', 'success', 'launch', 'favorite', 'scan', 'error'];
+const MOON_PHASES = ['tema', 'cheia', 'gibosa', 'crescente', 'fina', 'eclipse'];
+const LIB_VIEWS = ['posters', 'banners', 'column', 'details', 'list', 'shelves', 'mosaic'];
+const SHELVES = ['recent', 'favorites', 'most', 'added', 'unplayed', 'stores', 'drives'];
+const DEFAULT_SHELVES = [
+  { id: 'recent', on: true }, { id: 'favorites', on: true }, { id: 'most', on: true }, { id: 'added', on: true },
+  { id: 'stores', on: true }, { id: 'unplayed', on: false }, { id: 'drives', on: false },
+];
 
 const bool = (def) => ({ type: 'bool', def });
 const num = (def, min, max) => ({ type: 'num', def, min, max });
@@ -38,6 +45,16 @@ const SCHEMA = {
   font: oneOf('segoe', FONTS),
   radius: num(50, 0, 100),
   spacing: num(50, 0, 100),
+  moonColor: color(),
+  moonPhase: oneOf('tema', MOON_PHASES),
+  // Biblioteca (modo de exibição)
+  libView: oneOf('posters', LIB_VIEWS),
+  libColumns: oneOf(0, [0, 2, 3, 4, 5, 6, 7, 8, 9, 10]),
+  libCoverSize: num(170, 120, 300),
+  libCaption: bool(true),
+  libStoreBadge: bool(true),
+  libHero: bool(true),
+  libShelves: { type: 'shelves', def: DEFAULT_SHELVES },
   // Desempenho
   perfPreset: oneOf('equilibrado', ['leve', 'equilibrado', 'cinematico', 'custom']),
   fxBlur: bool(true),
@@ -65,7 +82,7 @@ const PERF_PRESETS = {
 
 function defaults() {
   const out = {};
-  for (const [k, s] of Object.entries(SCHEMA)) out[k] = s.type === 'map' ? {} : s.def;
+  for (const [k, s] of Object.entries(SCHEMA)) out[k] = s.type === 'map' ? {} : s.type === 'shelves' ? s.def.map((x) => ({ ...x })) : s.def;
   return out;
 }
 
@@ -90,6 +107,15 @@ function clean(key, value) {
         if (sel === '' || sel === 'none' || (sel.startsWith('pack:') && PACKS.includes(sel.slice(5)))
           || /^file:[\w.-]{1,80}$/.test(sel)) out[ev] = sel;
       }
+      return out;
+    }
+    case 'shelves': {
+      if (!Array.isArray(value)) return undefined;
+      const out = [];
+      for (const it of value) {
+        if (it && SHELVES.includes(it.id) && !out.some((x) => x.id === it.id)) out.push({ id: it.id, on: Boolean(it.on) });
+      }
+      for (const d of DEFAULT_SHELVES) if (!out.some((x) => x.id === d.id)) out.push({ ...d });
       return out;
     }
     default: return undefined;
@@ -122,4 +148,4 @@ function load(saved) {
   return next;
 }
 
-module.exports = { SCHEMA, PERF_PRESETS, THEMES, FONTS, PACKS, MUSIC, SOUND_EVENTS, defaults, clean, merge, load };
+module.exports = { SCHEMA, PERF_PRESETS, THEMES, FONTS, PACKS, MUSIC, SOUND_EVENTS, MOON_PHASES, LIB_VIEWS, SHELVES, DEFAULT_SHELVES, defaults, clean, merge, load };

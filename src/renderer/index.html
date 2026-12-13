@@ -13,20 +13,16 @@
   <div class="app">
     <aside class="sidebar">
       <div class="brand drag">
-        <img src="assets/icon.svg" alt="" class="brand-icon" />
+        <span class="brand-icon" id="brandIcon"></span>
         <div>
           <div class="brand-name">Lua</div>
           <div class="brand-sub">sua biblioteca de jogos</div>
         </div>
       </div>
       <nav class="nav" id="nav"></nav>
-      <div class="side-section">
+      <div class="side-section grow">
         <div class="side-title">Lojas</div>
         <div id="storeList" class="side-list"></div>
-      </div>
-      <div class="side-section grow">
-        <div class="side-title">Dispositivos</div>
-        <div id="driveList" class="side-list"></div>
       </div>
       <div class="side-footer">
         <button class="update-pill" id="updatePill" hidden></button>
@@ -47,12 +43,13 @@
             <option value="name">Nome (A a Z)</option>
             <option value="recent">Jogados recentemente</option>
             <option value="added">Adicionados recentemente</option>
+            <option value="playtime">Mais jogados</option>
             <option value="size">Tamanho</option>
             <option value="store">Loja</option>
           </select>
-          <div class="segmented" id="viewToggle">
-            <button data-view="grid" title="Grade"><svg viewBox="0 0 24 24"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg></button>
-            <button data-view="list" title="Lista"><svg viewBox="0 0 24 24"><path d="M4 5h16v2H4zM4 11h16v2H4zM4 17h16v2H4z"/></svg></button>
+          <div class="view-pick">
+            <button class="view-btn" id="viewBtn" title="Modo de exibição"></button>
+            <div class="view-menu" id="viewMenu" hidden></div>
           </div>
           <button class="btn primary" id="scanBtn">
             <svg viewBox="0 0 24 24"><path d="M12 4a8 8 0 0 1 7.75 6h-2.1A6 6 0 1 0 18 14h2.03A8 8 0 1 1 12 4Zm5-1 4 4-4 4V3Z"/></svg>
@@ -70,9 +67,13 @@
     <div class="drawer-panel" id="drawerPanel"></div>
   </div>
   <div id="modal" class="modal" hidden></div>
+  <div id="auth" class="auth" hidden></div>
   <div id="toasts" class="toasts"></div>
+  <script src="store-icons.js"></script>
   <script src="sounds.js"></script>
   <script src="settings-view.js"></script>
+  <script src="profile-view.js"></script>
+  <script src="discover-view.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
