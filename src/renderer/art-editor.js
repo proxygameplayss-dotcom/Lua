@@ -31,6 +31,7 @@ function openArtEditor(gameId, kind = 'poster') {
   const g = findGame(gameId);
   if (!g) return;
   ae.gameId = gameId;
+  ae.requests = {};
   ae.kind = ART_KINDS.some(([k]) => k === kind) ? kind : 'poster';
   ae.tabs = {};
   ae.cands = {};
@@ -93,7 +94,9 @@ function showArtTab() {
 async function loadInitialArt(kind) {
   const g = findGame(ae.gameId);
   if (!g) return;
+  const tabs = ae.tabs;
   const own = await api.currentArt(g.id, kind).catch(() => null);
+  if (tabs !== ae.tabs || ae.requests[kind]) return;
   if (own) return setArtImage(own, { kind, dirty: false, keep: true });
   // sem arte personalizada: começa pela arte que a Lua já mostra
   const id = steamAppId(g);
@@ -103,13 +106,24 @@ async function loadInitialArt(kind) {
     background: [id ? `https://shared.cloudflare.steamstatic.com/store_item_assets/steam/apps/${id}/library_hero.jpg` : null, g.originalCover || g.cover],
   }[kind].filter(Boolean);
   for (const src of list) {
+    if (tabs !== ae.tabs || ae.requests[kind]) return;
     if (await loadArtFrom(src, { kind, dirty: false, quiet: true })) return;
   }
 }
 
+function manualArtRequest(kind) {
+  if (ae.cands[kind] === null) {
+    delete ae.cands[kind];
+    if (kind === ae.kind) renderCands();
+  }
+  return ae.requests[kind] = Symbol();
+}
+
 /** Busca a imagem pelo processo principal (data URL) e coloca no editor. */
-async function loadArtFrom(src, { kind = ae.kind, dirty = true, quiet = false } = {}) {
+async function loadArtFrom(src, { kind = ae.kind, dirty = true, quiet = false, active = null } = {}) {
   if (!src) return false;
+  if (dirty && !active) active = manualArtRequest(kind);
+  const tabs = ae.tabs;
   let url = src;
   if (!/^data:/i.test(url)) {
     if (/^file:/i.test(url) || /^[a-z]:[\\/]/i.test(url) || url.startsWith('/')) return false; // arquivos locais só pelo botão "Do computador"
@@ -117,14 +131,16 @@ async function loadArtFrom(src, { kind = ae.kind, dirty = true, quiet = false } 
     url = await api.fetchArt(url).catch((e) => { if (!quiet) toast(String(e.message || e).replace(/^Error invoking remote method '[^']+': (Error: )?/, ''), 'error'); return null; });
     setArtBusy(false);
   }
-  if (!url) return false;
-  return setArtImage(url, { kind, dirty });
+  if (!url || (active && active !== ae.requests[kind]) || tabs !== ae.tabs || (!dirty && ae.tabs[kind]?.dirty)) return false;
+  return setArtImage(url, { kind, dirty, active });
 }
 
-function setArtImage(dataUrl, { kind = ae.kind, dirty = true } = {}) {
+function setArtImage(dataUrl, { kind = ae.kind, dirty = true, active = null } = {}) {
   return new Promise((resolve) => {
+    const tabs = ae.tabs;
     const img = new Image();
     img.onload = () => {
+      if (tabs !== ae.tabs || (active && active !== ae.requests[kind]) || (!dirty && tabs[kind]?.dirty)) return resolve(false);
       if (!ae.tabs[kind]) ae.tabs[kind] = { zoom: 1, ox: 0, oy: 0, fit: 'cover', fill: 'blur', color: '#1b1d2a', loaded: true };
       const t = ae.tabs[kind];
       Object.assign(t, { img, src: dataUrl, zoom: 1, ox: 0, oy: 0, dirty: dirty || t.dirty });
@@ -259,27 +275,46 @@ function renderCands() {
   const list = ae.cands[ae.kind];
   if (list === undefined) { el.innerHTML = ''; return; }
   if (list === null) { el.innerHTML = '<div class="ae-note"><span class="ae-spin"></span>Procurando imagens do jogo…</div>'; return; }
-  if (!list.length) { el.innerHTML = '<div class="ae-note">Nada encontrado automaticamente. Tente o Google Imagens.</div>'; return; }
-  el.innerHTML = list.map((c, i) => `<button class="ae-cand k-${ae.kind}" data-ae-cand="${i}" title="${esc(c.label || c.source)}"><img alt="" loading="lazy" src="${esc(c.url)}" data-ph="${esc(c.source)}" /><span>${esc(c.source)}</span></button>`).join('');
+  if (list.error) { el.innerHTML = `<div class="ae-note">${esc(list.error)}</div>`; return; }
+  if (!list.length) { el.innerHTML = '<div class="ae-note">Nenhuma arte compatível com o título. Tente uma busca manual ou uma imagem local.</div>'; return; }
+  el.innerHTML = list.map((c, i) => `<button class="ae-cand k-${ae.kind}" data-ae-cand="${i}" title="${esc(c.label || c.source)}"><img alt="" loading="lazy" src="${esc(c.url)}" data-fallbacks="${esc(JSON.stringify(c.fallbacks || []))}" data-ph="${esc(c.source)}" /><span>${esc(c.source)}</span></button>`).join('');
 }
 
 async function autoArt() {
   const kind = ae.kind;
+  const requests = ae.requests;
+  const active = requests[kind] = Symbol();
   ae.cands[kind] = null;
   renderCands();
-  const list = await api.artCandidates(ae.gameId, kind).catch(() => []);
-  ae.cands[kind] = list || [];
-  if (ae.kind === kind) renderCands();
-  if (list && list.length) await useCandidate(kind, 0);
+  try {
+    const list = await api.artCandidates(ae.gameId, kind);
+    if (ae.requests !== requests || requests[kind] !== active) return;
+    ae.cands[kind] = list;
+    if (ae.kind === kind) renderCands();
+    for (let i = 0; i < list.length; i++) {
+      if (ae.requests !== requests || requests[kind] !== active) return;
+      if (await useCandidate(kind, i, true)) return;
+    }
+    if (list.length) toast('As fontes encontradas não abriram. Tente outra imagem.', 'error');
+  } catch (e) {
+    if (ae.requests !== requests || requests[kind] !== active) return;
+    ae.cands[kind] = { error: cleanErr(e) };
+    if (ae.kind === kind) renderCands();
+  }
 }
 
-async function useCandidate(kind, i) {
+async function useCandidate(kind, i, automatic = false) {
   const c = (ae.cands[kind] || [])[i];
-  if (!c) return;
+  if (!c) return false;
+  if (!automatic) ae.requests[kind] = Symbol();
+  const requests = ae.requests;
+  const active = requests[kind];
   for (const url of [c.url, ...(c.fallbacks || [])]) {
-    if (await loadArtFrom(url, { kind, quiet: true })) return;
+    if (requests !== ae.requests || active !== requests[kind]) return false;
+    if (await loadArtFrom(url, { kind, quiet: true, active })) return true;
   }
-  toast('Essa imagem não abriu. Escolha outra.', 'error');
+  if (!automatic) toast('Essa imagem não abriu. Escolha outra.', 'error');
+  return false;
 }
 
 function exportArt(kind) {
@@ -316,8 +351,10 @@ async function artEditorClick(t) {
   if (d.aeFill) { const x = aeTab(); x.fill = d.aeFill; x.dirty = Boolean(x.img); syncArtControls(); drawArt(); showArtTabs(); return true; }
   if (d.aeCenter !== undefined) { const x = aeTab(); x.ox = 0; x.oy = 0; x.zoom = 1; x.dirty = Boolean(x.img); syncArtControls(); drawArt(); return true; }
   if (d.aeFile !== undefined) {
+    const kind = ae.kind;
+    const active = manualArtRequest(kind);
     const data = await call(() => api.pickArtFile());
-    if (data) await setArtImage(data, { kind: ae.kind, dirty: true });
+    if (data && active === ae.requests[kind]) await setArtImage(data, { kind, dirty: true, active });
     return true;
   }
   if (d.aeUrl !== undefined) {
@@ -336,8 +373,10 @@ async function artEditorClick(t) {
   }
   if (d.aeReset !== undefined) {
     const k = ae.kind;
+    const active = manualArtRequest(k);
     const ok = await call(() => api.resetArt(ae.gameId, k));
-    if (ok) {
+    if (ok && active === ae.requests[k]) {
+      delete ae.requests[k];
       delete ae.tabs[k];
       toast('Arte original restaurada.');
       setTimeout(() => { if ($('#aeCanvas')) showArtTab(); }, 150);

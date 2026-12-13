@@ -3,7 +3,7 @@
  * Artes personalizadas dos jogos: busca automática de imagens (pôster, banner
  * e fundo) e download seguro de imagens escolhidas pelo jogador.
  */
-const { titleScore, bestMatch, fetchJson, searchQuery, wikipediaCover } = require('./covers');
+const { titleScore, normalizeTitle, fetchJson, searchQuery } = require('./covers');
 
 const KINDS = ['poster', 'banner', 'background'];
 const MAX_BYTES = 25 * 1024 * 1024;
@@ -44,58 +44,89 @@ function steamUrls(appid, kind) {
 async function artCandidates(game, kind, fetchFn) {
   if (!KINDS.includes(kind)) throw new Error('Tipo de arte inválido.');
   const title = game.title || '';
-  const variants = queryVariants(title);
-  const core = coreTitle(title) || title;
+  const core = coreTitle(title).replace(/^GTA\b/i, 'Grand Theft Auto').replace(/^RDR\b/i, 'Red Dead Redemption');
   const out = [];
   const add = (url, source, label, score, fallbacks = []) => {
-    if (!url || !/^https:\/\//i.test(url) || out.some((o) => o.url === url)) return;
-    out.push({ url, fallbacks, source, label, score });
+    if (!/^https:\/\//i.test(url || '') || out.some((o) => o.url === url)) return;
+    out.push({ url, fallbacks: [...new Set(fallbacks.filter((f) => f && f !== url))], source, label, score });
   };
-
-  // Steam: o próprio jogo, ou a busca pelo nome
-  if (game.store === 'steam' && /^\d+$/.test(String(game.storeId))) {
-    const [u, ...fb] = steamUrls(game.storeId, kind);
-    add(u, 'steam', 'Steam', 1.2, fb);
-  }
-  const seenApps = new Set();
-  for (const q of variants) {
-    if (seenApps.size >= 3) break;
-    try {
-      const j = await fetchJson(fetchFn, `https://store.steampowered.com/api/storesearch/?term=${encodeURIComponent(q)}&l=english&cc=US`);
-      const items = (j && Array.isArray(j.items) ? j.items : []).filter((i) => i && i.id && (!i.type || i.type === 'app'));
-      for (const it of items) {
-        const sc = Math.max(titleScore(title, it.name), titleScore(core, it.name));
-        if (sc < 0.6 || seenApps.has(it.id)) continue;
-        seenApps.add(it.id);
-        const [u, ...fb] = steamUrls(it.id, kind);
-        add(u, 'steam', `Steam: ${it.name}`, sc, fb);
-      }
-    } catch { /* tenta a próxima variação */ }
-  }
-
-  // GOG: capas em pé e deitadas
-  try {
-    const j = await fetchJson(fetchFn, `https://catalog.gog.com/v1/catalog?limit=6&query=like:${encodeURIComponent(core)}&productType=in:game,pack&countryCode=BR&locale=pt-BR&currencyCode=BRL`);
-    const products = (j && Array.isArray(j.products) ? j.products : []).filter((p) => p && p.title);
-    for (const p of products) {
-      const sc = Math.max(titleScore(title, p.title), titleScore(core, p.title));
-      if (sc < 0.6) continue;
-      const img = kind === 'poster' ? p.coverVertical : p.coverHorizontal;
-      add(img, 'gog', `GOG: ${p.title}`, sc - 0.02);
+  const key = normalizeTitle(core);
+  const seen = new Set();
+  const addSteam = (id, name, score, capsule) => {
+    if (!/^\d+$/.test(id) || seen.has(String(id))) return;
+    seen.add(String(id));
+    const urls = steamUrls(id, kind);
+    if (kind === 'poster') urls.unshift(urls.pop());
+    if (capsule && /^https:\/\/[\w.-]+\.steamstatic\.com\//.test(capsule)) {
+      const header = capsule.replace(/capsule_\d+x\d+\.\w+/, 'header.jpg');
+      if (kind === 'banner') urls.unshift(header);
+      else urls.push(header);
     }
-  } catch { /* sem GOG */ }
-
-  // Wikipédia: costuma ter a capa oficial (boa para pôster)
-  if (kind === 'poster' || out.length < 2) {
-    for (const q of [title, core].filter((x, i, a) => a.indexOf(x) === i)) {
-      const w = await wikipediaCover(fetchFn, { title: q, wikiTitle: (game.extra && game.extra.wikiTitle) || null });
-      if (w && w.cover) {
-        // a miniatura de 600 px pode virar uma maior
-        const big = w.cover.replace(/\/(\d+)px-/, '/1000px-');
-        add(big, 'wikipedia', 'Wikipédia', 0.7, big !== w.cover ? [w.cover] : []);
-        break;
+    urls.push(...steamUrls(id, 'banner'));
+    add(urls[0], 'Steam', `Steam · ${name}`, score, urls.slice(1));
+  };
+  if (game.store === 'steam') addSteam(game.storeId, title, 1.2);
+  const scoreOf = (name) => Math.max(titleScore(title, name), titleScore(core, name), titleScore(core, coreTitle(name)));
+  const query = encodeURIComponent(core);
+  const json = (url) => fetchJson(fetchFn, url, 5500);
+  const tasks = [];
+  const product = /productId\/([a-z0-9]{12})/i.exec(game.extra?.storeUrl || '')?.[1] ||
+    (key === 'minecraft' && '9NBLGGH2JHXJ');
+  if (product) {
+    tasks.push(json(`https://displaycatalog.mp.microsoft.com/v7.0/products?bigIds=${product}&market=US&languages=en-us`).then((j) => {
+      const p = j.Products?.[0]?.LocalizedProperties?.[0];
+      const priorities = kind === 'poster' ? ['Poster', 'BoxArt', 'BrandedKeyArt'] :
+        kind === 'banner' ? ['TitledHeroArt', 'Hero', 'SuperHeroArt'] : ['SuperHeroArt', 'Hero', 'Screenshot'];
+      for (const [i, purpose] of priorities.entries()) {
+        for (const im of (p?.Images || []).filter((x) => x.ImagePurpose === purpose).slice(0, 2)) {
+          add(im.Uri.replace(/^\/\//, 'https://'), 'Xbox', `Microsoft Store · ${p.ProductTitle}`, 1.3 - i * 0.04);
+        }
       }
+    }));
+  }
+  for (const term of new Set([core, searchQuery(title)])) {
+    if (!term) continue;
+    tasks.push(json(`https://store.steampowered.com/api/storesearch/?term=${encodeURIComponent(term)}&l=english&cc=US`).then((j) => {
+      for (const it of j.items || []) {
+        const score = scoreOf(it.name);
+        if (score >= 0.6 && (!it.type || it.type === 'app')) addSteam(it.id, it.name, score, it.tiny_image);
+      }
+    }));
+  }
+  tasks.push(json(`https://catalog.gog.com/v1/catalog?limit=8&query=${query}&productType=in:game,pack&countryCode=BR&locale=en-US&currencyCode=BRL`).then((j) => {
+    for (const p of j.products || []) {
+      const score = scoreOf(p.title);
+      if (score < 0.6) continue;
+      const images = [p.coverVertical, p.coverHorizontal].filter(Boolean);
+      if (kind !== 'poster') images.reverse();
+      add(images[0], 'GOG', `GOG · ${p.title}`, score - 0.02, images.slice(1));
     }
+  }));
+  const blizzard = {
+    'warcraft 3': 'warcraft3.blizzard.com', 'warcraft 3 reforged': 'warcraft3.blizzard.com',
+    'world of warcraft': 'worldofwarcraft.blizzard.com', 'diablo 4': 'diablo4.blizzard.com',
+    'starcraft 2': 'starcraft2.blizzard.com', 'overwatch 2': 'overwatch.blizzard.com',
+  };
+  if (Object.hasOwn(blizzard, key)) {
+    tasks.push(fetchFn(`https://${blizzard[key]}/pt-br/`, { signal: AbortSignal.timeout(6000) }).then(async (r) => {
+      if (!r.ok) throw Error('Blizzard indisponível');
+      const image = /<meta[^>]+property=["']og:image["'][^>]+content=["'](https:[^"']+)/i.exec(await r.text())?.[1];
+      if (image && /(^|\.)(blizzard\.com|akamaized\.net|battle\.net|blz-contentstack\.com)$/i.test(new URL(image).hostname)) {
+        add(image, 'Blizzard', title, kind === 'poster' ? 0.61 : 1.1);
+      }
+    }));
+  }
+  const wikiTitle = game.extra?.wikiTitle || (key === 'warcraft 3' ? 'Warcraft III: Reign of Chaos' : core);
+  tasks.push(json(`https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(wikiTitle.replace(/ /g, '_'))}`).then((page) => {
+    if (page.type === 'standard' && /game|interactive|visual novel/i.test(page.description || page.extract || '')) {
+      add(page.originalimage?.source || page.thumbnail?.source, 'Wikipédia', wikiTitle, 0.72, [page.thumbnail?.source]);
+    }
+  }));
+  // Uma fonte indisponível não invalida os resultados das demais.
+  const status = await Promise.allSettled(tasks);
+  for (const u of [game.cover, ...(game.coverFallbacks || [])]) add(u, 'Biblioteca', title, 0.45);
+  if (!out.length && status.every((r) => r.status === 'rejected')) {
+    throw new Error('As lojas não responderam. Confira a conexão e tente de novo.');
   }
   return out.sort((a, b) => b.score - a.score).slice(0, 12);
 }

@@ -3,9 +3,10 @@ const fs = require('fs');
 const path = require('path');
 
 const settingsSchema = require('./settings');
+const { computeFrames } = require('./frames');
 const accounts = require('./accounts');
 const { computeBadges, BADGE_IDS } = require('./badges');
-const { driveOf } = require('./lib/paths');
+const { driveOf, normalize } = require('./lib/paths');
 
 /** Pasta de um arquivo, no formato do Windows ou do Unix. */
 const dirOf = (file) => String(file || '').replace(/[\\/][^\\/]*$/, '');
@@ -63,12 +64,13 @@ function reconcile(previousGames, scan, { sizes = {}, covers = {} } = {}) {
     seen.add(g.id);
     const prev = previousGames[g.id];
     const merged = { ...g, available: true, firstSeen: (prev && prev.firstSeen) || scan.scannedAt, storeSize: g.sizeBytes || null };
-    const sz = g.installPath ? sizes[g.installPath] : null;
+    const sz = g.installPath && !g.extra?.noGameFiles ? sizes[g.installPath] : null;
     if (sz) {
       // o que a Lua mediu na pasta vale mais que o número informado pela loja
       merged.sizeBytes = measuredBytes(sz, g.sizeBytes);
       merged.sizeMeasuredAt = typeof sz === 'number' ? 0 : sz.at; // formato antigo: medir de novo
       merged.sizePartial = Boolean(sz && sz.partial);
+      if ((prev && prev.storeSize !== merged.storeSize) || sz.partial || g.extra?.incomplete) merged.sizeMeasuredAt = 0;
     } else {
       merged.sizeMeasuredAt = null;
     }
@@ -106,6 +108,13 @@ class LibraryStore {
         this.data[k] = this.data[k] && typeof this.data[k] === 'object' && !Array.isArray(this.data[k]) ? this.data[k] : {};
       }
     } catch { /* primeira execução */ }
+    if (this.data.sizeVersion !== 2) {
+      this.data.sizes = {};
+      this.data.sizeVersion = 2;
+      for (const g of Object.values(this.data.games)) {
+        if (g.sizeMeasuredAt != null) { g.sizeMeasuredAt = null; g.sizeBytes = g.storeSize || null; }
+      }
+    }
     this.migrateProfile();
     this.data.session = this.initialSession();
     this._timer = null;
@@ -275,6 +284,18 @@ class LibraryStore {
     };
   }
 
+  frames() {
+    const owner = this.account() || this.data;
+    const earned = Array.isArray(owner.earnedFrames) ? owner.earnedFrames : [];
+    const frames = computeFrames(this.badgeContext(), earned);
+    const unlocked = frames.filter((f) => f.unlocked && f.hint).map((f) => f.id);
+    if (unlocked.length !== earned.length) {
+      owner.earnedFrames = unlocked;
+      this.save();
+    }
+    return frames;
+  }
+
   badges() {
     return computeBadges(this.badgeContext());
   }
@@ -297,12 +318,15 @@ class LibraryStore {
   }
 
   applyScan(scan) {
-    const fixed = { ...scan, games: (scan.games || []).map((g) => this.withPathOverride(g)) };
+    const manual = new Set(Object.values(this.data.manual).map((m) => normalize(m.exe)));
+    const detected = (scan.games || []).filter((g) => g.store !== 'renpy' || !manual.has(normalize(g.executable)));
+    const fixed = { ...scan, games: detected.map((g) => this.withPathOverride(g)) };
     const games = reconcile(this.data.games, fixed, { sizes: this.data.sizes, covers: this.data.covers });
     this.data.games = Object.fromEntries(games.map((g) => [g.id, g]));
     for (const m of Object.values(this.data.manual)) this.data.games[m.id] = this.manualGame(m);
     this.data.drives = scan.drives;
     this.data.stores = scan.stores;
+    if (this.data.stores.renpy) this.data.stores.renpy.count = detected.filter((g) => g.store === 'renpy').length;
     this.data.warnings = scan.warnings;
     this.data.scannedAt = scan.scannedAt;
     this.data.durationMs = scan.durationMs;
@@ -311,6 +335,8 @@ class LibraryStore {
 
   /** Guarda a medida da pasta. partial: parte da pasta não pôde ser lida. */
   setSize(installPath, bytes, { partial = false, at = Date.now() } = {}) {
+    const old = this.data.sizes[installPath];
+    if (partial && old?.bytes) bytes = Math.max(old.bytes, bytes);
     const sz = { bytes, at, ...(partial ? { partial: true } : {}) };
     this.data.sizes[installPath] = sz;
     for (const g of Object.values(this.data.games)) {
@@ -338,7 +364,7 @@ class LibraryStore {
     if (!g) throw new Error('Jogo não encontrado na biblioteca.');
     if (folder) this.data.pathOverride[id] = folder; else delete this.data.pathOverride[id];
     if (g.store === 'manual' && this.data.manual[id]) {
-      this.data.manual[id].folder = folder || this.data.manual[id].folder;
+      this.data.manual[id].folder = folder || '';
       this.data.games[id] = this.manualGame(this.data.manual[id]);
     } else if (folder) {
       this.data.games[id] = { ...this.withPathOverride(g), sizeMeasuredAt: null, sizeBytes: g.storeSize || null };
@@ -350,14 +376,13 @@ class LibraryStore {
   /* ---------- jogos adicionados à mão ---------- */
   manualGame(m) {
     const folder = m.folder || dirOf(m.exe);
-    const prev = this.data.games[m.id] || {};
     const sz = this.data.sizes[folder];
     return {
-      id: m.id, store: 'manual', storeId: m.id.slice(7), title: m.title, installPath: folder, drive: driveOf(m.exe),
+      id: m.id, store: 'manual', storeId: m.id.slice(7), title: m.title, installPath: folder, drive: driveOf(folder) || driveOf(m.exe),
       executable: m.exe, launch: { type: 'exe', target: m.exe, args: m.args || [], cwd: dirOf(m.exe) },
       cover: null, coverFallbacks: [], lastPlayed: null, extra: { manual: true },
       available: fs.existsSync(m.exe), firstSeen: m.addedAt, storeSize: null,
-      sizeBytes: sz ? measuredBytes(sz, null) : prev.sizeBytes || null, sizeMeasuredAt: sz ? sz.at : null,
+      sizeBytes: sz ? measuredBytes(sz, null) : null, sizeMeasuredAt: sz ? sz.at : null, sizePartial: Boolean(sz?.partial),
     };
   }
 
@@ -369,6 +394,11 @@ class LibraryStore {
     const slug = name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 30) || 'jogo';
     const id = `manual:${slug}-${now.toString(36)}`;
     const m = { id, title: name, exe, args: argv, folder: folder || '', addedAt: now };
+    for (const game of Object.values(this.data.games)) {
+      if (game.store === 'renpy' && normalize(game.executable) === normalize(exe)) {
+        throw new Error('Este jogo Ren’Py já está na biblioteca.');
+      }
+    }
     this.data.manual[id] = m;
     this.data.games[id] = this.manualGame(m);
     this.save();
@@ -499,6 +529,9 @@ class LibraryStore {
   }
 
   setProfile(patch) {
+    if (patch?.frame && this.frames().some((f) => f.id === patch.frame && !f.unlocked)) {
+      throw new Error('Essa moldura ainda está bloqueada.');
+    }
     const acc = this.account();
     const p = accounts.cleanProfilePatch(acc ? acc.profile : this.data.profile, patch || {}, { badgeIds: BADGE_IDS });
     if (acc) acc.profile = p; else this.data.profile = p;

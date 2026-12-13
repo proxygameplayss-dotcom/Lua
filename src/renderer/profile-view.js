@@ -40,10 +40,14 @@ const BADGE_SHAPES = {
   circle: 'M32 5a27 27 0 1 1 0 54 27 27 0 0 1 0-54Z',
   hexagon: 'M32 4 56 18v28L32 60 8 46V18Z',
   star: 'M32 3l7.6 9.8 12.2-2.4-1.6 12.4L61 30l-10.8 7.2 1.6 12.4-12.2-2.4L32 57l-7.6-9.8-12.2 2.4 1.6-12.4L3 30l10.8-7.2-1.6-12.4 12.2 2.4Z',
+  nova: 'M32 2L40 19L60 15L49 32L60 49L40 45L32 62L24 45L4 49L15 32L4 15L24 19Z',
+  ticket: 'M5 12H59V24Q45 32 59 40V52H5V40Q19 32 5 24Z',
+  heart: 'M32 59L8 35C-7 12 18 -4 32 14C46 -4 71 12 56 35Z',
+  crest: 'M32 3L44 14L60 10L55 41L32 60L9 41L4 10L20 14Z',
   diamond: 'M32 3 60 32 32 61 4 32Z',
 };
-const SHAPE_NAMES = { shield: 'Escudo', circle: 'Círculo', hexagon: 'Hexágono', star: 'Roseta', diamond: 'Losango' };
-const UNIQUE_ICON_IDS = ['moon', 'star', 'heart', 'crown', 'sword', 'gamepad', 'flame', 'leaf', 'gem', 'ghost', 'cat', 'bolt', 'skull', 'music'];
+const SHAPE_NAMES = { shield: 'Escudo', circle: 'Círculo', hexagon: 'Hexágono', star: 'Roseta', diamond: 'Losango', nova: 'Supernova', ticket: 'Ingresso', heart: 'Coração', crest: 'Brasão' };
+const UNIQUE_ICON_IDS = ['moon', 'star', 'heart', 'crown', 'sword', 'gamepad', 'flame', 'leaf', 'gem', 'ghost', 'cat', 'bolt', 'skull', 'music', 'rocket', 'trophy', 'camera', 'compass', 'hourglass', 'castle', 'target', 'library'];
 const RARITY = {
   comum: { name: 'Comum', a: '#d5dae3', b: '#7b8494', shape: 'circle', ic: '#ffffff' },
   rara: { name: 'Rara', a: '#7fd0ff', b: '#2563eb', shape: 'hexagon', ic: '#ffffff' },
@@ -51,7 +55,6 @@ const RARITY = {
   lendaria: { name: 'Lendária', a: '#ffe9a3', b: '#f08a0c', shape: 'star', ic: '#fffaf0' },
   unica: { name: 'Única', a: '#9aa7ff', b: '#5b5fe0', shape: 'shield', ic: '#ffffff' },
 };
-const FRAMES = [['none', 'Sem moldura'], ['ring', 'Anel'], ['glow', 'Brilho'], ['rainbow', 'Arco-íris'], ['moon', 'Lua']];
 
 // Silhueta, facetas de luz e detalhes de cada peça, em uma grade de 64 px.
 const JEWELS = {
@@ -134,23 +137,34 @@ function badgeSvg(b, { size = 56, unique = null } = {}) {
   const u = unique || {};
   const base = u.color || RARITY.unica.b;
   const [light, mid, dark, shape, facets, motif] = JEWELS[b.icon] || [
-    window.LuaTheme.mix(base, '#ffffff', 0.55), base, window.LuaTheme.mix(base, '#000000', 0.45),
+    u.edge || window.LuaTheme.mix(base, '#ffffff', 0.55), base, u.second || window.LuaTheme.mix(base, '#000000', 0.45),
     BADGE_SHAPES[u.shape] || BADGE_SHAPES.shield, 'M0 0H64L0 50ZM64 64H12L64 36Z', '',
   ];
   const id = `bd${++badgeUid}`;
+  const custom = b.rarity === 'unica';
+  const trim = custom ? u.trim || 'stars' : 'stars';
+  const detail = custom ? ({
+    stripes: 'M0 8L10 0H22L0 22ZM0 36L36 0H48L0 48ZM0 62L62 0H74L10 64ZM24 64L64 24V36L36 64ZM50 64L64 50V62L62 64Z',
+    dots: Array.from({ length: 64 }, (_, n) => `M${4 + n % 8 * 8} ${3 + Math.floor(n / 8) * 8}a1.4 1.4 0 1 0 0 2.8a1.4 1.4 0 1 0 0-2.8`).join(''),
+    satin: 'M0 0H64V18Q32 46 0 22ZM0 58Q32 40 64 53V64H0Z',
+    plain: 'M0 0',
+  })[u.texture] || facets : facets;
   const animated = b.unlocked && ['epica', 'lendaria'].includes(b.rarity);
   return `<span class="bdg r-${b.rarity} ${b.unlocked ? '' : 'locked'}" style="--bs:${size}px;--gem:${mid}">
     ${animated && b.rarity === 'lendaria' ? '<span class="aura"></span><i class="spk s1"></i><i class="spk s2"></i><i class="spk s3"></i>' : ''}
     <svg viewBox="0 0 64 66" aria-hidden="true"><defs>
       <linearGradient id="${id}g" x2=".36" y2="1"><stop stop-color="${light}"/><stop offset=".5" stop-color="${mid}"/><stop offset="1" stop-color="${dark}"/></linearGradient>
       <clipPath id="${id}c"><path d="${shape}" clip-rule="evenodd"/></clipPath></defs>
+      ${trim === 'wings' ? `<path d="M20 24L-3 13L3 28L14 32L3 31L13 42L28 40H36L51 42L61 31L50 32L61 28L67 13L44 24Z" fill="url(#${id}g)" stroke="${light}" stroke-width="2"/>` : ''}
       <path d="${shape}" fill="${dark}" transform="translate(0 3)" stroke="${dark}" stroke-linejoin="round" stroke-width="2" fill-rule="evenodd"/>
       <path d="${shape}" fill="url(#${id}g)" stroke="${light}" stroke-width="1.3" stroke-linejoin="round" fill-rule="evenodd"/>
-      <g clip-path="url(#${id}c)"><path d="${facets}" fill="white" opacity=".32"/>
+      <g clip-path="url(#${id}c)"><path d="${detail}" fill="white" opacity=".32"/>
         ${animated ? '<rect class="shine" x="-10" y="-12" width="14" height="90" fill="#fff" opacity=".45"/>' : ''}
       </g>
-      ${motif ? `<path d="${motif}" fill="#fffdf3" fill-rule="evenodd"/>` : `<path d="${BI[u.icon] || BI.moon}" transform="translate(14 14) scale(1.5)" fill="${esc(u.iconColor || '#ffffff')}" fill-rule="evenodd"/>`}
-      <path d="M12 3L14 9L20 11L14 13L12 19L10 13L4 11L10 9ZM53 45L55 50L60 52L55 54L53 59L51 54L46 52L51 50Z" fill="#fff"/>
+      ${motif ? `<path d="${motif}" fill="#fffdf3" fill-rule="evenodd"/>` : `<path d="${BI[u.icon] || BI.moon}" transform="translate(32 32) scale(${(u.scale || 100) * 0.015}) translate(-12 -12)" fill="${esc(u.iconColor || '#ffffff')}" fill-rule="evenodd"/>`}
+      ${trim === 'double' ? `<path d="${shape}" fill="none" stroke="${light}" stroke-width="2" transform="translate(32 32) scale(.82) translate(-32 -32)"/>` : ''}
+      ${trim === 'crown' ? '<path d="M16 1L25 6L32-4L39 6L48 1L44 13H20Z" fill="#ffcb4d" stroke="#fff5ba" stroke-width="1.5"/>' : ''}
+      ${trim === 'stars' ? '<path d="M12 3L14 9L20 11L14 13L12 19L10 13L4 11L10 9ZM53 45L55 50L60 52L55 54L53 59L51 54L46 52L51 50Z" fill="#fff"/>' : ''}
     </svg></span>`;
 }
 
@@ -162,6 +176,8 @@ function avatarHtml(p, cls = '') {
   else if (p && p.name) inner = esc(p.name.trim()[0].toUpperCase());
   else inner = CI.user;
   const av = `<span class="avatar ${cls} ${frame}">${inner}</span>`;
+  const decor = frameArt(p?.frame);
+  if (decor) return `<span class="av-wrap decorated ${cls}">${av}${decor}</span>`;
   if (!(p && p.frame === 'moon') || cls.includes('side')) return av;
   const size = cls.includes('big') ? 40 : 24;
   return `<span class="av-wrap ${cls}">${av}<span class="av-moon">${window.LuaTheme.moonIcon(window.LuaTheme.computeLook(state.settings).theme, size, state.settings)}</span></span>`;
@@ -175,6 +191,7 @@ async function loadProfile() {
   if (r) {
     cfg.profile = r.profile;
     cfg.stats = r.stats;
+    cfg.frames = r.frames || [];
     cfg.badges = r.badges || [];
     cfg.rarities = r.rarities || [];
     state.accounts = { accounts: r.accounts || [], current: r.current || null, needsLogin: Boolean(r.needsLogin), keepSignedIn: Boolean(r.keepSignedIn) };
@@ -215,7 +232,7 @@ function renderSideProfile() {
   const acc = state.accounts && state.accounts.current;
   const name = p.name || (acc && acc.username) || 'Seu perfil';
   const sub = acc ? `@${acc.username}` : (state.accounts.accounts.length ? 'Entrar' : 'Criar conta');
-  el.innerHTML = `${avatarHtml({ ...p, frame: p.frame === 'none' ? 'none' : 'ring' }, 'side')}<span class="who"><b>${esc(name)}</b><span>${esc(sub)}</span></span>`;
+  el.innerHTML = `${avatarHtml(p, 'side')}<span class="who"><b>${esc(name)}</b><span>${esc(sub)}</span></span>`;
 }
 
 /* ---------- tela Perfil ---------- */
@@ -274,7 +291,7 @@ function pageProfile() {
         <div class="color-mini"><input type="color" data-pcolor="bannerColor" value="${esc(p.bannerColor || window.LuaTheme.computeLook(state.settings).accent2)}" aria-label="Cor do banner"/></div>
         <button class="btn small" data-action="pick-banner">${CI.camera} ${p.banner ? 'Trocar' : 'Escolher'}</button>${p.banner ? '<button class="btn small ghost" data-action="remove-banner">Remover</button>' : ''}</div>
       <div class="group-label" style="padding-top:12px">Moldura da foto</div>
-      <div class="choices frames">${FRAMES.map(([id, name]) => `<button class="choice col frame-card ${(p.frame || 'ring') === id ? 'active' : ''}" data-frame="${id}">${check}${avatarHtml({ ...p, frame: id }, 'mid')}<div class="ct"><b>${name}</b></div></button>`).join('')}</div>
+      ${framePicker(p)}
     </div>
     ${badgesPanel(badges, p, unlocked)}
     <div class="panel"><h3>Mais jogados</h3><div class="top-list">${topHtml}</div>
@@ -320,12 +337,19 @@ function badgesPanel(badges, p, unlocked) {
 function uniqueEditor(u) {
   const shapes = Object.keys(BADGE_SHAPES).map((id) => `<button class="u-shape ${u.shape === id ? 'active' : ''}" data-ushape="${id}" title="${SHAPE_NAMES[id]}"><svg viewBox="0 0 64 64"><path d="${BADGE_SHAPES[id]}"/></svg></button>`).join('');
   const icons = UNIQUE_ICON_IDS.map((id) => `<button class="u-icon ${u.icon === id ? 'active' : ''}" data-uicon="${id}"><svg viewBox="0 0 24 24"><path d="${BI[id]}" fill-rule="evenodd"/></svg></button>`).join('');
+  const picks = (key, label, options) => `<div class="ue-row"><span class="ue-l">${label}</span><div class="ue-opts">${options.map(([v,n]) =>
+    `<button class="g-chip ${u[key] === v ? 'on' : ''}" data-ukey="${key}" data-uv="${v}">${n}</button>`).join('')}</div></div>`;
   return `<div class="unique-ed">
     <div class="ue-row"><span class="ue-l">Nome</span><input class="ue-name" data-uname maxlength="24" value="${esc(u.name || '')}" spellcheck="false" aria-label="Nome da insígnia única"/></div>
     <div class="ue-row"><span class="ue-l">Forma</span><div class="ue-opts">${shapes}</div></div>
     <div class="ue-row"><span class="ue-l">Ícone</span><div class="ue-opts">${icons}</div></div>
+    ${picks('texture', 'Textura', [['crystal','Cristal'],['satin','Cetim'],['dots','Pontos'],['stripes','Listras'],['plain','Lisa']])}
+    ${picks('trim', 'Adorno', [['stars','Estrelas'],['double','Contorno'],['wings','Asas'],['crown','Coroa'],['none','Nenhum']])}
+    ${picks('scale', 'Tamanho', [[70,'70%'],[85,'85%'],[100,'100%'],[115,'115%'],[125,'125%']])}
     <div class="ue-row"><span class="ue-l">Cores</span><div class="ue-opts">
       <label class="ue-color"><input type="color" data-ucolor="color" value="${esc(u.color || '#7d8cff')}"/><span>Cor da insígnia</span></label>
+      <label class="ue-color"><input type="color" data-ucolor="second" value="${esc(u.second || window.LuaTheme.mix(u.color || '#7d8cff', '#000000', .45))}"/>Degradê</label>
+      <label class="ue-color"><input type="color" data-ucolor="edge" value="${esc(u.edge || '#c7d4ff')}"/>Borda</label>
       <label class="ue-color"><input type="color" data-ucolor="iconColor" value="${esc(u.iconColor || '#ffffff')}"/><span>Cor do ícone</span></label></div></div>
   </div>`;
 }
@@ -400,6 +424,13 @@ async function profileClick(t) {
     button?.focus({ preventScroll: true });
     return true;
   }
+  if (t.dataset.tier) {
+    viewingTier = t.dataset.tier;
+    const picker = $('.frame-picker');
+    picker.outerHTML = framePicker(cfg.profile);
+    document.querySelector(`[data-tier="${viewingTier}"]`)?.focus({ preventScroll: true });
+    return true;
+  }
   if (t.dataset.frame) { sfx('click'); await saveProfile({ frame: t.dataset.frame }); return true; }
   if (t.dataset.showcase) {
     const cur = (cfg.profile && cfg.profile.showcase) || [];
@@ -412,6 +443,11 @@ async function profileClick(t) {
     }
     sfx(cur.includes(id) ? 'click' : 'favorite');
     await saveProfile({ showcase: next });
+    return true;
+  }
+  if (t.dataset.ukey) {
+    const key = t.dataset.ukey;
+    await saveProfile({ unique: { [key]: key === 'scale' ? Number(t.dataset.uv) : t.dataset.uv } });
     return true;
   }
   if (t.dataset.ushape || t.dataset.uicon) {
@@ -514,7 +550,7 @@ function hideAuth() {
 function renderAuth() {
   const list = state.accounts.accounts || [];
   const s = state.settings;
-  const brand = `<div class="auth-brand">${window.LuaTheme.appIcon(s, 76)}<h1>Lua</h1></div>`;
+  const brand = `<div class="auth-brand">${window.LuaTheme.appIcon(s, 76)}<h1>Lua.</h1></div>`;
   let body = '';
   if (auth.mode === 'pick') {
     body = `<h2>Quem vai jogar?</h2><div class="auth-accounts">
@@ -609,6 +645,7 @@ document.addEventListener('keydown', (e) => {
 async function onAccountChanged(s) {
   const wasLocked = state.accounts.needsLogin;
   activeBadge = null;
+  viewingTier = null;
   clearTimeout(profileTimer);
   pendingProfile = {};
   resetDiscovery();

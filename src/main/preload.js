@@ -8,6 +8,7 @@ const on = (channel) => (cb) => {
 };
 
 contextBridge.exposeInMainWorld('lua', {
+  measureUsage: () => ipcRenderer.invoke('app:usage'),
   getInfo: () => ipcRenderer.invoke('app:info'),
   getLibrary: () => ipcRenderer.invoke('library:get'),
   scan: () => ipcRenderer.invoke('library:scan'),

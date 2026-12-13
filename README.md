@@ -2,12 +2,12 @@
   <img src="build/icon.png" width="120" alt="Lua" />
 </p>
 
-<h1 align="center">Lua</h1>
+<h1 align="center">Lua.</h1>
 
 <p align="center">
   <b>Sua biblioteca de jogos local.</b><br/>
   Reconhece seus dispositivos de armazenamento e reúne em um só lugar os jogos instalados da<br/>
-  <b>Steam</b>, <b>Epic Games</b>, <b>GOG</b>, <b>Battle.net</b>, <b>Xbox / Game Pass</b> e <b>Rockstar Games</b>.
+  <b>Steam</b>, <b>Epic Games</b>, <b>GOG</b>, <b>Battle.net</b>, <b>Xbox / Game Pass</b> e visual novels locais em <b>Ren’Py</b>.
 </p>
 
 <p align="center">
@@ -37,7 +37,10 @@ Baixe a versão mais recente na página de **[Releases](https://github.com/proxy
 - **Adicionar jogo manualmente**: qualquer executável (.exe) vira um jogo da biblioteca, com nome e argumentos.
 - **Jogando agora**: a Lua percebe o jogo aberto (até fora dela) e mostra em cima do seu perfil, com o tempo de sessão.
 - **Descobrir**: jogos em alta na Steam e na GOG, os grátis da Epic Games e o catálogo da Battle.net, com sugestões de uma IA leve que roda no seu computador e aprende com a sua biblioteca, com os gêneros que você escolhe e com o que você curte.
-- **Conversar com a Lua** em Descobrir. Peça “RPG cooperativo”, “só grátis”, “mais opções”, “por quê?” ou “tipo Stardew Valley”. Use **Título** para pesquisar na Steam e na GOG. A conversa é voltada a jogos e usa o recomendador local, sem chave de API.
+- **Selene** fica na barra lateral e em Descobrir. Ela usa regras de conversa e o recomendador local. Peça “meu mais jogado”, “escolha da minha biblioteca”, “RPG cooperativo” ou “buscar Hades”. As pesquisas nas lojas precisam de internet.
+- **Molduras e insígnias** ficam em Configurações → Perfil. Confira as metas nas quatro raridades de molduras e personalize a insígnia única com formas, ícones, texturas, adornos e cores.
+- **Medir agora** em Configurações → Desempenho mostra CPU e memória dos processos do app. Repita para comparar com a leitura anterior. A soma da memória pode incluir páginas compartilhadas.
+- **A abertura** acompanha o tema escolhido. Clique ou use Esc para pular. Desativar animações também desativa a abertura.
 - **Contas**: cada pessoa com o seu perfil, @usuário e senha, insígnias (comuns, raras, épicas, lendárias e a única, personalizável), banner e foto que aceitam GIF.
 - **Dispositivos de armazenamento**: identifica SSD NVMe, SSD, HD, HDs externos, pendrives e unidades de rede, mostrando quanto espaço os jogos ocupam em cada um.
 - **Varredura profunda**: encontra bibliotecas da Steam e pastas do Xbox em qualquer unidade, inclusive em HDs externos que a loja não conhece.
@@ -65,7 +68,8 @@ Baixe a versão mais recente na página de **[Releases](https://github.com/proxy
 | Epic Games | Manifestos em `%ProgramData%\Epic\EpicGamesLauncher\Data\Manifests`, `LauncherInstalled.dat` e pastas `.egstore` de cada jogo em qualquer pasta das unidades (funciona até sem o launcher instalado) |
 | GOG | Registro `HKLM\SOFTWARE\WOW6432Node\GOG.com\Games` (abre pelo GOG Galaxy quando instalado) |
 | Battle.net | `%ProgramData%\Battle.net\Agent\product.db` e registro de desinstalação |
-| Rockstar Games | Registro `HKLM\SOFTWARE\WOW6432Node\Rockstar Games` e entradas de desinstalação da Rockstar |
+| Ren’Py | Distribuições Windows extraídas com executável, pastas `renpy`, `lib` e scripts ou arquivos do jogo em `game`. A busca passa por Downloads, Documentos, Área de Trabalho e pastas comuns de jogos. Para outros locais, use **Adicionar jogo**. |
+| Rockstar (somente launcher) | Registro `HKLM\SOFTWARE\WOW6432Node\Rockstar Games` e entradas de desinstalação da Rockstar |
 | Xbox / Game Pass | Arquivo `.GamingRoot` de cada unidade, pastas `XboxGames`, `MicrosoftGame.config` e pacotes da Microsoft Store |
 
 **Capas:** Steam e Epic usam a arte do próprio launcher; GOG usa a API pública da GOG; para os demais a Lua procura a capa da Steam pelo nome do jogo e, se não houver, a imagem do artigo na Wikipédia. Sem nenhuma capa, mostra o ícone do jogo.

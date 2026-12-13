@@ -46,6 +46,7 @@ async function dirSizeInfo(root, { timeoutMs = 60000 } = {}) {
   let bytes = 0;
   let files = 0;
   let denied = 0;
+  const linked = new Set();
   const stack = [root];
   let first = true;
   while (stack.length) {
@@ -58,12 +59,26 @@ async function dirSizeInfo(root, { timeoutMs = 60000 } = {}) {
       continue;
     }
     first = false;
-    await Promise.all(entries.map(async (e) => {
-      const full = path.join(dir, e.name);
-      if (e.isSymbolicLink()) return;
-      if (e.isDirectory()) { stack.push(full); return; }
-      try { bytes += (await fs.promises.lstat(full)).size; files++; } catch { denied++; }
-    }));
+    // Um lote limitado evita erros de recursos em pastas com milhares de arquivos.
+    for (let i = 0; i < entries.length; i += 32) {
+      if (Date.now() > deadline) return null;
+      await Promise.all(entries.slice(i, i + 32).map(async (e) => {
+        const full = path.join(dir, e.name);
+        if (e.isSymbolicLink()) return;
+        if (e.isDirectory()) { stack.push(full); return; }
+        try {
+          const st = await fs.promises.lstat(full, { bigint: true });
+          if (!st.isFile()) return;
+          if (st.nlink > 1n && st.ino) {
+            const key = `${st.dev}:${st.ino}`;
+            if (linked.has(key)) return;
+            linked.add(key);
+          }
+          bytes += Number(st.size);
+          files++;
+        } catch { denied++; }
+      }));
+    }
   }
   return { bytes, files, denied };
 }

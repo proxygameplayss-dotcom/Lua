@@ -151,6 +151,7 @@ function gameStatsHtml(g) {
 
 function sizeNote(g) {
   const when = (t) => new Date(t).toLocaleDateString('pt-BR');
+  if (g.extra?.noGameFiles) return 'Pasta não confirmada. Escolha a pasta do jogo para medir.';
   if (g.sizeMeasuredAt) return g.sizePartial ? `medido na pasta em ${when(g.sizeMeasuredAt)}, mas algumas subpastas não puderam ser lidas` : `medido na pasta em ${when(g.sizeMeasuredAt)}`;
   if (g.sizeMeasuredAt === 0) return 'medida antiga, a Lua vai medir de novo';
   return g.sizeBytes ? 'informado pela loja; a Lua vai conferir na pasta' : 'medindo a pasta…';
@@ -322,7 +323,7 @@ async function gameClick(t) {
     return true;
   }
   if (d.gpTab) { sfx('click'); gp.tab = d.gpTab; const g = findGame(state.gameId); if (g) updateGameParts(g); return true; }
-  if (d.gpRemeasure) { sfx('click'); await call(() => api.remeasureGame(d.gpRemeasure), 'Medindo a pasta de novo. O tamanho atualiza sozinho.'); return true; }
+  if (d.gpRemeasure) { sfx('click'); await call(() => api.remeasureGame(d.gpRemeasure), 'Tamanho da pasta atualizado.'); return true; }
   if (d.gpPickfolder) {
     sfx('click');
     const r = await call(() => api.pickGameFolder(d.gpPickfolder));

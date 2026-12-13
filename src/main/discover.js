@@ -17,6 +17,7 @@
  */
 const { normalizeTitle, bestMatch, fetchJson, searchQuery, wikipediaCover } = require('./covers');
 
+const { converse } = require('./selene');
 const { interpret, matches } = require('./conversation');
 
 function publicItem(c, owned, fb) {
@@ -580,8 +581,16 @@ function createDiscover({ fetchFn, store }) {
     const respond = (text, items = []) => ({ text, items });
     const title = typeof input === 'string' ? input.trim().slice(0, 80) : '';
     if (mode === 'title' && !normalizeTitle(title)) return respond('Digite o nome do jogo.');
+    if (mode !== 'title' && typeof input === 'string') {
+      input = input.replace(/^\s*selene[\s,!:.-]+/i, '');
+      if (turn.offer && /^(sim|quero|pode ser|claro|manda|aceito)[.! ]*$/i.test(input.trim())) input = turn.offer;
+      turn.offer = '';
+    }
+    const social = mode === 'title' ? null : converse(input, turn, store);
+    if (social) return social;
+    turn.topic = 'catalog';
     const q = mode === 'title' && title ? { title } : interpret(input, GENRES, turn.query);
-    if (q.reply) return respond(q.reply);
+    if (q.reply) return respond(`Mortal, ${q.reply[0].toLowerCase()}${q.reply.slice(1)}`);
     if (q.explain) {
       if (!turn.last.length) return respond('Uso os gêneros que você escolheu, seus favoritos, horas de jogo e curtidas. Peça uma sugestão e posso explicar a seleção.');
       return respond(turn.last.map((c) => `${c.title} — ${[c.reason, ...c.genres].filter(Boolean).join(' · ') || STORE_NAMES[c.store]}`).join('\n'));
@@ -653,8 +662,8 @@ function createDiscover({ fetchFn, store }) {
       STORE_NAMES[q.store], q.free && 'grátis', q.sale && 'em oferta', q.max != null && `até R$ ${q.max}`].filter(Boolean);
     const detail = filters.length ? ` · ${filters.join(' · ')}` : '';
     const notice = offline ? ' Uma loja não respondeu. Incluí os resultados disponíveis localmente.' : '';
-    if (!items.length) return respond(`Não encontrei ${q.more ? 'mais ' : ''}jogos com esses critérios${detail}. Tente outro título ou uma busca mais ampla.${notice}`);
-    return respond(`${q.title ? 'Resultados' : q.more ? 'Outras opções' : 'Minha seleção'}${detail}.${notice}`, items);
+    if (!items.length) return respond(`Nem meus olhos divinos encontraram ${q.more ? 'mais ' : ''}jogos com esses critérios${detail}. Tente outro título ou uma busca mais ampla.${notice}`);
+    return respond(`${q.title ? 'Resultados' : q.more ? 'Outra seleção para você, mortal' : 'Minha seleção, mortal'}${detail}.${notice}`, items);
   }
 
   return { get, setGenres, setFeedback, urlFor, chat, clearChat };

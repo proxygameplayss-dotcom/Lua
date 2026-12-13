@@ -9,12 +9,12 @@ const crypto = require('crypto');
 
 const USERNAME_RE = /^[a-z0-9_.]{3,20}$/;
 const HEX = /^#[0-9a-f]{6}$/i;
-const FRAMES = ['none', 'ring', 'glow', 'rainbow', 'moon'];
-const UNIQUE_SHAPES = ['shield', 'circle', 'hexagon', 'star', 'diamond'];
-const UNIQUE_ICONS = ['moon', 'star', 'heart', 'crown', 'sword', 'gamepad', 'flame', 'leaf', 'gem', 'ghost', 'cat', 'bolt', 'skull', 'music'];
+const FRAMES = require('./frames').ids;
+const UNIQUE_SHAPES = ['shield', 'circle', 'hexagon', 'star', 'diamond', 'nova', 'ticket', 'heart', 'crest'];
+const UNIQUE_ICONS = ['moon', 'star', 'heart', 'crown', 'sword', 'gamepad', 'flame', 'leaf', 'gem', 'ghost', 'cat', 'bolt', 'skull', 'music', 'rocket', 'trophy', 'camera', 'compass', 'hourglass', 'castle', 'target', 'library'];
 const SHOWCASE_MAX = 3;
 
-const DEFAULT_UNIQUE = { name: 'Minha insígnia', icon: 'moon', shape: 'shield', color: '#7d8cff', iconColor: '#ffffff' };
+const DEFAULT_UNIQUE = { name: 'Minha insígnia', icon: 'moon', shape: 'shield', color: '#7d8cff', iconColor: '#ffffff', edge: '#c7d4ff', second: '', texture: 'crystal', trim: 'stars', scale: 100 };
 const DEFAULT_PROFILE = {
   name: '', phrase: '', favoriteGameId: '', avatar: '', banner: '', bannerColor: '', frame: 'ring', showcase: [], unique: { ...DEFAULT_UNIQUE },
 };
@@ -93,6 +93,12 @@ function cleanProfilePatch(current, patch, { badgeIds = null } = {}) {
   if (patch.unique && typeof patch.unique === 'object') {
     const u = patch.unique;
     if (typeof u.name === 'string' && cleanText(u.name, 24)) p.unique.name = cleanText(u.name, 24);
+    for (const k of ['edge', 'second']) {
+      if (typeof u[k] === 'string' && (HEX.test(u[k]) || (k === 'second' && !u[k]))) p.unique[k] = u[k].toLowerCase();
+    }
+    if (['crystal', 'stripes', 'dots', 'satin', 'plain'].includes(u.texture)) p.unique.texture = u.texture;
+    if (['stars', 'double', 'wings', 'crown', 'none'].includes(u.trim)) p.unique.trim = u.trim;
+    if (Number.isFinite(u.scale)) p.unique.scale = Math.min(125, Math.max(65, Math.round(u.scale)));
     if (UNIQUE_ICONS.includes(u.icon)) p.unique.icon = u.icon;
     if (UNIQUE_SHAPES.includes(u.shape)) p.unique.shape = u.shape;
     if (typeof u.color === 'string' && HEX.test(u.color)) p.unique.color = u.color.toLowerCase();

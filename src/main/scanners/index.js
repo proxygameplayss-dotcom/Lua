@@ -8,6 +8,7 @@ const epic = require('./epic');
 const gog = require('./gog');
 const battlenet = require('./battlenet');
 const xbox = require('./xbox');
+const renpy = require('./renpy');
 const rockstar = require('./rockstar');
 const { normalize } = require('../lib/paths');
 
@@ -18,6 +19,7 @@ const STORES = {
   battlenet: { name: 'Battle.net', scanner: battlenet },
   xbox: { name: 'Xbox', scanner: xbox },
   rockstar: { name: 'Rockstar Games', scanner: rockstar },
+  renpy: { name: "Ren'Py", scanner: renpy },
 };
 
 // Pastas comuns de bibliotecas Steam em outras unidades (inclusive HDs externos)
@@ -57,7 +59,7 @@ async function scanAll({ env = process.env, deepDriveScan = true, deps = {} } = 
   try { registry = await readRegistry(); } catch (e) { warn('registry', 'Falha ao ler o registro: ' + e.message); }
 
   const extraLibraries = deepDriveScan ? await findSteamLibrariesOnDrives(driveList) : [];
-  const ctx = { env, registry, drives: driveList, extraLibraries, warn, ...(deps.ctx || {}) };
+  const ctx = { env, registry, deepDriveScan, drives: driveList, extraLibraries, warn, ...(deps.ctx || {}) };
 
   const storeIds = Object.keys(STORES);
   const results = await Promise.allSettled(storeIds.map((id) => STORES[id].scanner.scan(ctx)));
@@ -81,6 +83,7 @@ async function scanAll({ env = process.env, deepDriveScan = true, deps = {} } = 
   for (const g of games) {
     const p = g.installPath ? normalize(g.installPath) : null;
     if (p && seenPaths.has(p)) continue;
+    if (p && g.store === 'renpy' && [...seenPaths].some((dir) => p.startsWith(dir + '\\'))) continue;
     if (p) seenPaths.add(p);
     unique.push(g);
   }

@@ -276,6 +276,22 @@ function shelvesModal() {
 }
 
 /* ---------- Desempenho ---------- */
+const usage = { busy: false, current: null, previous: null };
+function usagePanel() {
+  const m = usage.current;
+  const pct = (v) => v.toLocaleString('pt-BR', { maximumFractionDigits: 2 }) + '%';
+  const mem = (bytes) => (bytes / 1048576).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + ' MiB';
+  const time = (sample) => new Date(sample.at).toLocaleTimeString('pt-BR');
+  return `<section class="panel usage"><h3>Medir</h3>
+    <div class="setting"><div class="txt"><div class="t">Uso real da Lua.</div>
+    <div class="d">CPU e memória dos processos do aplicativo durante uma amostra de 1 segundo.</div></div>
+    <button class="btn small" data-action="measure-usage" ${usage.busy ? 'disabled' : ''}>${CI.balance} ${usage.busy ? 'Medindo…' : 'Medir agora'}</button></div>
+    ${m ? `<div class="usage-results" aria-live="polite"><b>${m.count} ${m.count === 1 ? 'processo' : 'processos'} · ${time(m)}</b><b>CPU ${pct(m.cpu)}</b><b>RAM ${mem(m.memory)}</b>
+      ${m.groups.map((g) => `<span>${g.name} (${g.count})</span><span>${pct(g.cpu)}</span><span>${mem(g.memory)}</span>`).join('')}</div>
+      <div class="note">${usage.previous ? `Anterior · ${time(usage.previous)} · ${pct(usage.previous.cpu)} · ${mem(usage.previous.memory)}<br>` : ''}A soma da memória residente pode contar páginas compartilhadas mais de uma vez.</div>` : ''}
+    </section>`;
+}
+
 function pagePerf() {
   const s = state.settings;
   const presets = [
@@ -289,6 +305,7 @@ function pagePerf() {
     <div class="panel"><h3>Perfil de desempenho</h3><div class="choices three">
       ${presets.map(([id, name, desc, icon]) => `<button class="choice ${s.perfPreset === id ? 'active' : ''}" data-preset="${id}">${check}<span class="big-ic">${icon}</span><div class="ct"><b>${name}</b><small style="white-space:normal">${desc}</small></div></button>`).join('')}
     </div></div>
+    ${usagePanel()}
     <div class="panel"><h3>Ajustes individuais</h3>
       ${sw('fxBlur', 'Desfoques e transparências', 'Vidro fosco nos painéis e fundos embaçados.')}
       ${sw('fxAnim', 'Animações da interface', 'Transições, brilhos, estrelas e entradas suaves.')}
@@ -423,7 +440,7 @@ function pageAbout() {
   if (u.state === 'dev') { sub = u.message || ''; }
   return `<div class="panel about">
       <img class="about-moon float-anim" src="assets/icon.svg" alt="Lua" />
-      <h2>Lua</h2>
+      <h2>Lua.</h2>
       <div class="by">By <b>Misha.</b> ${CI.heart}</div>
       <div class="ver"><span class="pill accent">Versão ${esc(v)}${state.info.isPortable ? ' · portátil' : ''}</span></div>
       <div class="actions"><button class="btn" data-action="whats-new">${CI.sparkle} Novidades da versão</button></div>
@@ -477,6 +494,16 @@ async function settingsClick(t) {
     return true;
   }
   switch (t.dataset.action) {
+    case 'measure-usage': {
+      if (usage.busy) return true;
+      usage.busy = true;
+      rerenderPage();
+      const result = await call(() => api.measureUsage());
+      usage.busy = false;
+      if (result) { usage.previous = usage.current; usage.current = result; }
+      if (cfg.tab === 'desempenho') rerenderPage();
+      return true;
+    }
     case 'diagnose': await runDiagnostics(); return true;
     case 'hw-refresh': sfx('click'); loadHardware(true); return true;
     case 'organize-shelves': sfx('click'); openModal(shelvesModal()); return true;

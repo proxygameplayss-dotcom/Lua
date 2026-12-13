@@ -85,7 +85,7 @@ function dHero(item) {
     <div class="d-hero-bg" ${bg ? `style="background-image:url('${esc(bg)}')"` : ''}></div>
     <div class="d-hero-art">${artHtml(item)}</div>
     <div class="d-hero-info">
-      <div class="hero-kicker">${DI.brain} Sugestão da Lua</div>
+      <div class="hero-kicker">${DI.brain} Sugestão de Selene</div>
       <div class="d-hero-title">${esc(item.title)}</div>
       <div class="d-hero-why">${esc(item.reason)}</div>
       <div class="d-hero-meta"><span class="store-tag"><span class="store-ic" style="color:${st.color}">${window.LuaStoreIcons.icon(item.store)}</span>${esc(st.name)}</span>${item.genres.map((g) => `<span class="pill">${esc(g)}</span>`).join('')}${item.match ? `<span class="pill accent">${item.match}% compatível</span>` : ''}${priceTag(item)}</div>
@@ -112,9 +112,9 @@ function discoverHtml() {
   const known = d ? d.libraryKnown : 0;
   const taste = d && d.tasteTop && d.tasteTop.length ? `<div class="ai-taste">Seu gosto agora: ${d.tasteTop.map((t) => `<span class="pill accent">${esc(t)}</span>`).join('')}</div>` : '';
   const ai = `<div class="ai-card"><div class="ai-ic">${DI.brain}</div><div class="grow">
-      <b>Sugestões da Lua</b>
+      <b>Sugestões de Selene</b>
       <span>Aprendo com ${known ? `${known} ${known === 1 ? 'jogo' : 'jogos'} da sua biblioteca` : 'a sua biblioteca'}, seus favoritos, gêneros e curtidas. Posso buscar títulos e sugerir jogos parecidos.</span>
-      ${taste}</div><button class="btn primary" data-chat="open">Conversar com a Lua</button></div>
+      ${taste}</div><button class="btn primary" data-chat="open">Conversar com Selene</button></div>
     <div class="panel g-panel"><h3><span class="grow">Gêneros que você curte</span>${chosen.size ? `<button class="link-btn" data-genre-clear style="text-transform:none;letter-spacing:0">Limpar</button>` : ''}</h3>
       <div class="g-chips">${genres || '<span class="note" style="padding:0">Carregando gêneros…</span>'}</div>
       <div class="note">${chosen.size ? 'Os gêneros escolhidos pesam mais nas sugestões e ganham uma seção só deles.' : 'Escolha um ou mais gêneros para receber jogos desses estilos.'}</div></div>`;
@@ -153,14 +153,14 @@ function resetDiscovery() {
 }
 
 function openChat() {
-  openModal(`<header><h2 id="chatTitle">${DI.brain} Conversar com a Lua</h2>
+  openModal(`<header><h2 id="chatTitle"><span class="selene-face"></span> Selene</h2>
       <button class="link-btn" data-chat="clear">Limpar conversa</button>
       <button class="btn small ghost" data-close-modal>Fechar</button></header>
     <div class="chat-log" role="log" aria-live="polite"></div>
     <div class="chat-prompts"></div>
     <form id="chatForm">
       <select aria-label="Modo de busca" id="chatMode"><option value="chat">Conversa</option><option value="title">Título</option></select>
-      <input id="chatText" aria-label="Mensagem para a Lua" autocomplete="off" required />
+      <input id="chatText" aria-label="Mensagem para Selene" autocomplete="off" required />
       <button class="btn primary" type="submit">Enviar</button>
     </form>
     <small>Conversa local sobre jogos. A Lua consulta as lojas com filtros e títulos de busca. O histórico é apagado ao trocar de conta ou fechar o app.</small>`, 'lua-chat');
@@ -192,11 +192,13 @@ function renderChat(scroll = false) {
   if (!log) return;
   const { history, busy } = chatState;
   const y = log.scrollTop;
-  log.innerHTML = `<p class="reply">Oi! O que você quer jogar hoje? Posso combinar gênero e preço, buscar um título ou sugerir algo parecido com um jogo que você gosta.</p>` +
+  log.innerHTML = `<p class="reply">Sou Selene, deusa da Lua. Você tem a rara honra de me consultar, mortal. Quer que eu escolha entre seus jogos ou encontre algo novo?</p>` +
     history.map((turn) => `<p class="question">${esc(turn.question)}</p>
       <p class="reply">${esc(turn.text)}</p>
+      ${turn.gameId ? `<button class="btn small" data-selene-game="${esc(turn.gameId)}">${ICONS.gamepad || DI.ext} Ver ${esc(turn.gameTitle)}</button>` : ''}
       ${turn.items.length ? `<div class="d-grid">${turn.items.map((item) => dCard(item)).join('')}</div>` : ''}`).join('');
-  const prompts = history.length ? ['Mais opções', 'Só grátis', 'Por quê?', 'O que jogar?'] : ['RPG cooperativo', 'Terror até R$ 50', 'Tipo Stardew Valley', 'Buscar Hades'];
+  const prompts = history.at(-1)?.items.length ? ['Mais opções', 'Só grátis', 'Por quê?', 'O que jogar?'] :
+    ['Escolha da minha biblioteca', 'Meu mais jogado', 'Conte uma piada', 'RPG cooperativo', 'Buscar Hades'];
   $('.chat-prompts').innerHTML = prompts.map((p) => `<button class="g-chip" data-ask="${esc(p)}" ${busy ? 'disabled' : ''}>${esc(p)}</button>`).join('');
   $('#chatForm button').disabled = busy;
   log.scrollTop = scroll ? log.scrollHeight : y;
@@ -216,6 +218,8 @@ async function sendChat(question, mode) {
   session.busy = false;
   turn.text = answer?.text || 'Não consegui completar a consulta. Tente de novo.';
   turn.items = answer?.items || [];
+  turn.gameId = answer?.gameId;
+  turn.gameTitle = answer?.gameTitle;
   renderChat();
   const questions = document.querySelectorAll('#modal:not([hidden]) .chat-log .question');
   questions[questions.length - 1]?.scrollIntoView({ block: 'start' });
@@ -245,6 +249,11 @@ function eachDiscoverList(fn) {
 
 /** Cliques do Descobrir. Devolve true se tratou. */
 async function discoverClick(t) {
+  if (t.dataset.seleneGame) {
+    closeModal();
+    openGame(t.dataset.seleneGame);
+    return true;
+  }
   if (t.dataset.chat === 'open') { openChat(); return true; }
   if (t.dataset.chat === 'clear') {
     chatState = { history: [], busy: false, mode: 'chat' };

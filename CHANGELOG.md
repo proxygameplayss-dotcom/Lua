@@ -3,6 +3,23 @@
 Todas as mudanças relevantes da Lua ficam registradas aqui.
 O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e as versões seguem o [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [0.9.0] - 2026-12-13
+
+### Perfil e personalização
+- **Lua.** ganha uma abertura para cada um dos dez temas. Clique ou pressione Esc para pular. O fundo ganhou mais definição, órbitas discretas e uma aurora mais suave.
+- **16 opções de moldura** em quatro raridades. Confira as metas para desbloquear novas artes em Configurações → Perfil. As épicas e lendárias têm animação.
+- **Insígnia única** com 9 formas, 22 ícones, 5 texturas, adornos, tamanho ajustável e controle das cores do degradê, da borda e do ícone.
+
+### Biblioteca e Selene
+- **Selene**, a deusa da Lua, chegou à barra lateral. Peça “meu mais jogado”, “escolha da minha biblioteca” ou “conte uma piada”. Ela conversa por regras locais e pesquisa jogos nas lojas.
+- **Visual novels Ren’Py** entram na varredura de pastas locais. O botão **Adicionar jogo** ganhou um desenho mais discreto.
+- A Rockstar sai da lista de lojas. Os jogos continuam na biblioteca e ainda abrem pelo launcher.
+- Em **Configurações → Desempenho**, use **Medir agora** para comparar o consumo de CPU e memória dos processos do app.
+
+### Correções
+- A busca **Automática** do editor de artes consulta mais fontes, reconhece variações do título e tenta outras imagens se uma falhar.
+- **Procurar jogos** refaz as medições de tamanho em segundo plano. A contagem evita duplicar arquivos com vários caminhos e sinaliza leituras parciais.
+
 ## [0.8.0] - 2026-12-13
 
 ### Novidades

@@ -9,7 +9,8 @@ const STORES = {
   gog: { name: 'GOG', color: 'var(--gog)' },
   battlenet: { name: 'Battle.net', color: 'var(--battlenet)' },
   xbox: { name: 'Xbox', color: 'var(--xbox)' },
-  rockstar: { name: 'Rockstar Games', color: 'var(--rockstar)' },
+  renpy: { name: "Ren'Py", color: '#f09ac7' },
+  rockstar: { name: 'Rockstar Games Launcher', color: 'var(--rockstar)' },
   manual: { name: 'Adicionados por você', color: 'var(--accent)' },
 };
 
@@ -87,6 +88,9 @@ function applyAppearance() {
   const look = window.LuaTheme.applySettings(s);
   window.LuaSound.configure({ sounds: s.sounds, sfxVolume: s.sfxVolume, soundPack: s.soundPack, sfxMap: s.sfxMap, music: s.music, musicTrack: s.musicTrack, musicVolume: s.musicVolume });
   syncGaming();
+  const sky = $('#lunarSky');
+  sky.dataset.sky = s.skyFx || 'ceu';
+  sky.innerHTML = window.LuaTheme.moonIcon(look.theme, 340, s);
   stars.configure();
   renderBrand();
   clearTimeout(chromeTimer);
@@ -167,9 +171,9 @@ function setBgArt(game) {
 const stars = (() => {
   const canvas = document.getElementById('stars');
   const ctx = canvas.getContext('2d');
-  const fog = document.createElement('canvas'); // nebulosas e aurora em baixa resolução: a ampliação suaviza de graça
+  const fog = document.createElement('canvas');
   const fctx = fog.getContext('2d');
-  const FOG = 8;
+  let FOG = 4;
   let W = 0;
   let H = 0;
   let layers = [];
@@ -221,10 +225,12 @@ const stars = (() => {
   }
 
   function resize() {
-    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const dpr = Math.min(3, window.devicePixelRatio || 1, Math.sqrt(12000000 / (innerWidth * innerHeight)));
+    FOG = state.settings.perfPreset === 'leve' ? 6 : Math.max(1.5, 3 / dpr);
     W = innerWidth; H = innerHeight;
     canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.imageSmoothingQuality = 'high';
     fog.width = Math.max(8, Math.ceil(W / FOG)); fog.height = Math.max(8, Math.ceil(H / FOG));
     build();
   }
@@ -262,21 +268,21 @@ const stars = (() => {
     for (let b = 0; b < 3; b++) {
       const c = b === 1 ? acc2 : acc;
       const base = h * (0.16 + b * 0.07);
-      const top = [];
-      const bot = [];
-      for (let x = 0; x <= w + 2; x += 2) {
-        const X = x * FOG;
-        const y = base + (Math.sin(X * 0.0035 + t * 0.22 + b * 1.7) * 34 + Math.sin(X * 0.009 - t * 0.37 + b) * 12) / FOG;
-        const th = (70 + 55 * (0.5 + 0.5 * Math.sin(X * 0.0026 + t * 0.18 + b * 2.3))) / FOG;
-        top.push([x, y]); bot.push([x, y + th]);
+      // Mantém a luz difusa nas duas bordas, acompanhando a altura da onda.
+      const g = fctx.createLinearGradient(0, 0, 0, h);
+      for (const [pos, alpha] of [[0,0],[.38,.035],[.62,.11],[.72,.145],[.82,.055],[1,0]]) {
+        g.addColorStop(pos, `rgba(${c},${alpha * (light ? .65 : 1)})`);
       }
-      const g = fctx.createLinearGradient(0, base - 6, 0, base + 30);
-      g.addColorStop(0, `rgba(${c},0)`); g.addColorStop(0.35, `rgba(${c},${light ? 0.12 : 0.2})`); g.addColorStop(1, `rgba(${c},0)`);
       fctx.fillStyle = g;
-      fctx.beginPath(); fctx.moveTo(top[0][0], top[0][1]);
-      for (const [x, y] of top) fctx.lineTo(x, y);
-      for (let i = bot.length - 1; i >= 0; i--) fctx.lineTo(bot[i][0], bot[i][1]);
-      fctx.closePath(); fctx.fill();
+      fctx.save();
+      for (let x = 0; x < w; x += 2) {
+        const X = x * FOG;
+        const y = base + (Math.sin(X * .0035 + t * .22 + b * 1.7) * 45 + Math.sin(X * .009 - t * .37 + b) * 12) / FOG;
+        const height = h * (.32 + .095 * Math.sin(X * .0026 + t * .18 + b * 2.3));
+        fctx.setTransform(1, 0, 0, height / h, x, y - height * .44);
+        fctx.fillRect(0, 0, 2, h);
+      }
+      fctx.restore();
     }
     ctx.drawImage(fog, 0, 0, W, H);
   }
@@ -349,7 +355,7 @@ const stars = (() => {
 
   const draw = (now) => {
     raf = requestAnimationFrame(draw);
-    const fps = state.settings.uiFps || 0;
+    const fps = Math.min(state.settings.uiFps || 60, mode() === 'calmo' ? 24 : 60);
     if (fps && now - last < 1000 / fps - 2) return;
     const dt = Math.min(0.1, last ? (now - last) / 1000 : 0.016);
     last = now;
@@ -357,7 +363,7 @@ const stars = (() => {
     mouse.y += (mouse.ty - mouse.y) * Math.min(1, dt * 2.2);
     frame(now / 1000, dt);
   };
-  const want = () => state.settings.fxAnim !== false && !document.hidden && !document.body.classList.contains('gaming');
+  const want = () => state.settings.fxAnim !== false && !matchMedia('(prefers-reduced-motion: reduce)').matches && !document.hidden && !document.body.classList.contains('gaming');
   const sync = () => {
     if (want()) { if (!raf) { resize(); last = 0; raf = requestAnimationFrame(draw); } return; }
     cancelAnimationFrame(raf); raf = 0;
@@ -376,7 +382,7 @@ const stars = (() => {
       acc2 = toRgb(css.getPropertyValue('--accent-2'), '125,140,255');
       color = light ? acc2 : '255,255,255';
       canvas.style.opacity = light ? '0.6' : '0.9';
-      if (built && built !== mode() && raf) build();
+      if (raf) resize();
       sync();
     },
     sync,
@@ -406,6 +412,25 @@ async function attachVideo(container, gameId, cls) {
 /* ---------- utilitários ---------- */
 const $ = (sel) => document.querySelector(sel);
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+function installedBytes(games) {
+  const folders = new Map();
+  for (const g of games) {
+    if (g.available === false || !g.sizeBytes || g.extra?.noGameFiles) continue;
+    const key = g.installPath?.toLowerCase().replace(/[\\/]+/g, '/').replace(/\/$/, '') || g.id;
+    folders.set(key, Math.max(folders.get(key) || 0, g.sizeBytes));
+  }
+  let total = 0;
+  for (const [dir, bytes] of folders) {
+    let p = dir;
+    while (p.includes('/')) {
+      p = p.slice(0, p.lastIndexOf('/'));
+      if (folders.has(p)) break;
+    }
+    if (p === dir || !folders.has(p)) total += bytes;
+  }
+  return total;
+}
 
 function formatBytes(n, { zero = 'n/d' } = {}) {
   if (!n || n <= 0) return zero;
@@ -587,11 +612,11 @@ function renderSidebar() {
 
   $('#storeList').innerHTML = Object.entries(STORES).map(([id, s]) => {
     const count = visible.filter((g) => g.store === id).length;
-    if (id === 'manual' && !count) return '';
+    if (id === 'rockstar' || (['manual', 'renpy'].includes(id) && !count)) return '';
     return `<button class="side-item store-item ${state.store === id ? 'active' : ''} ${count ? '' : 'none'}" data-store="${id}" style="--sc:${s.color}"><span class="si-tile">${window.LuaStoreIcons.icon(id)}</span><span>${s.name}</span><span class="count">${count}</span></button>`;
   }).join('');
 
-  const v = state.info.version ? `Lua v${esc(state.info.version)}` : '';
+  const v = state.info.version ? `Lua. v${esc(state.info.version)}` : '';
   $('#version').innerHTML = `<span>${v}</span><button id="whatsNewBtn">Novidades</button>`;
   renderUpdatePill();
   renderSideProfile();
@@ -636,7 +661,7 @@ function renderLibrary(view) {
   const mode = s.libView || 'posters';
   const games = visibleGames();
   const all = state.library.games.filter((g) => !g.hidden);
-  const totalSize = games.reduce((n, g) => n + (g.sizeBytes || 0), 0);
+  const totalSize = installedBytes(games);
   const chips = [];
   if (state.store) chips.push(`<span class="chip" data-clear="store">${storeBadge(state.store)} ✕</span>`);
   if (state.drive) chips.push(`<span class="chip" data-clear="drive">${ICONS.drive} ${esc(state.drive)} ✕</span>`);
@@ -649,7 +674,7 @@ function renderLibrary(view) {
   if (hiddenCount || state.filter === 'hidden') tabs.push(['hidden', 'Ocultos', hiddenCount]);
   const tabsHtml = `<div class="lib-tabs">${tabs.map(([id, label, n]) => `<button class="${state.filter === id ? 'active' : ''}" data-filter="${id}">${label}<span>${n}</span></button>`).join('')}</div>`;
 
-  let html = `<div class="view-head"><h1>${esc(headerTitle())}</h1><span class="sub">${games.length} ${games.length === 1 ? 'jogo' : 'jogos'}${totalSize ? ` · ${formatBytes(totalSize)}` : ''}</span><div class="chips">${chips.join('')}</div><button class="btn small vh-add" data-action="add-game" title="Adicionar um jogo que a Lua não encontrou">${ICONS.plus} Adicionar jogo</button></div>${all.length ? tabsHtml : ''}`;
+  let html = `<div class="view-head"><h1>${esc(headerTitle())}</h1><span class="sub">${games.length} ${games.length === 1 ? 'jogo' : 'jogos'}${totalSize ? ` · ${formatBytes(totalSize)}` : ''}</span><div class="chips">${chips.join('')}</div><button class="btn small vh-add" data-action="add-game" title="Adicionar um jogo que a Lua não encontrou"><span class="add-cross" aria-hidden="true"></span>Adicionar jogo</button></div>${all.length ? tabsHtml : ''}`;
 
   if (!state.library.scannedAt && state.scanning) {
     html += `<div class="grid posters skeleton" style="${libStyle()}">${Array.from({ length: 14 }, () => '<div class="card"><div class="cover"></div><div class="card-title"></div></div>').join('')}</div>`;
@@ -661,7 +686,7 @@ function renderLibrary(view) {
     const nonWin = state.info.platform && state.info.platform !== 'win32';
     view.innerHTML = html + `<div class="empty"><div class="moon">${window.LuaTheme.appIcon(state.settings, 110)}</div>
       <h2>${state.scanning ? 'Procurando seus jogos…' : 'Nenhum jogo encontrado ainda'}</h2>
-      <p>${nonWin ? 'A Lua procura jogos das lojas para Windows. Neste sistema a varredura encontra apenas as unidades.' : 'A Lua procura jogos instalados pela Steam, Epic Games, GOG, Battle.net, Xbox e Rockstar Games em todas as unidades conectadas, inclusive HDs externos e pendrives.'}</p>
+      <p>${nonWin ? 'A Lua procura jogos das lojas para Windows. Neste sistema a varredura encontra apenas as unidades.' : 'A Lua procura jogos instalados pela Steam, Epic Games, GOG, Battle.net e Xbox, além de jogos locais e visual novels Ren’Py em todas as unidades conectadas, inclusive HDs externos e pendrives.'}</p>
       ${state.scanning ? '' : '<div class="empty-actions"><button class="btn primary" data-action="scan">Procurar jogos agora</button><button class="btn" data-action="add-game">Adicionar jogo manualmente</button></div>'}</div>`;
     return;
   }
@@ -714,7 +739,7 @@ function shelvesHtml(all) {
     if (sh.id === 'most') add('most', 'Mais jogados', all.filter((g) => g.playMinutes > 0).sort(SORTERS.playtime).slice(0, 24), ICONS.sparkle);
     if (sh.id === 'added') add('added', 'Adicionados recentemente', all.slice().sort(SORTERS.added).slice(0, 24), ICONS.library);
     if (sh.id === 'unplayed') add('unplayed', 'Ainda não jogados', all.filter((g) => !g.playMinutes && !lastTs(g)).sort(byName), ICONS.compass);
-    if (sh.id === 'stores') for (const id of Object.keys(STORES)) add(`store-${id}`, STORES[id].name, all.filter((g) => g.store === id).sort(byName), `<span class="store-ic" style="color:${STORES[id].color}">${window.LuaStoreIcons.icon(id)}</span>`);
+    if (sh.id === 'stores') for (const id of Object.keys(STORES).filter((id) => id !== 'rockstar')) add(`store-${id}`, STORES[id].name, all.filter((g) => g.store === id).sort(byName), `<span class="store-ic" style="color:${STORES[id].color}">${window.LuaStoreIcons.icon(id)}</span>`);
     if (sh.id === 'drives') for (const d of state.library.drives) add(`drive-${d.id}`, driveLabel(d.id), all.filter((g) => g.drive === d.id).sort(byName), ICONS.drive);
   }
   if (!rows.length) return gamesHtml(all.slice().sort(SORTERS[state.sort] || byName), 'posters');
@@ -888,7 +913,7 @@ function devicesHtml() {
   let html = '<div class="drives">';
   for (const d of drives) {
     const dg = games.filter((g) => g.drive === d.id);
-    const gameBytes = dg.reduce((s, g) => s + (g.sizeBytes || 0), 0);
+    const gameBytes = installedBytes(dg);
     const used = Math.max(0, d.size - d.free);
     const gamePct = d.size ? Math.min(100, (gameBytes / d.size) * 100) : 0;
     const otherPct = d.size ? Math.max(0, Math.min(100 - gamePct, ((used - gameBytes) / d.size) * 100)) : 0;
@@ -944,7 +969,7 @@ function markdownToHtml(md) {
 async function showWhatsNew(force) {
   const notes = await call(() => api.getWhatsNew(force));
   if (!notes) { if (force) toast('Sem notas para esta versão.'); return; }
-  openModal(`<div class="kicker">Novidades da versão</div><h2>Lua ${esc(notes.title)}</h2>${markdownToHtml(notes.body)}
+  openModal(`<div class="kicker">Novidades da versão</div><h2>Lua. ${esc(notes.title)}</h2>${markdownToHtml(notes.body)}
     <div class="modal-actions"><button class="btn primary" data-close-modal>Entendi</button></div>`);
 }
 
@@ -1183,6 +1208,7 @@ function applyLibrary(lib) {
   state.running = running || [];
   if (accounts) state.accounts = accounts;
   applyAppearance();
+  playEntrance(settings);
   applyLibrary(lib);
   syncAuth();
   loadProfile();

@@ -2,6 +2,7 @@
 const path = require('path');
 const fs = require('fs');
 const { app, BrowserWindow, ipcMain, shell, net, nativeTheme, clipboard, screen, Tray, Menu, dialog, nativeImage } = require('electron');
+const { usageSampler } = require('./usage');
 const { LibraryStore } = require('./store');
 const { scanAll } = require('./scanners');
 const { quickDriveSignature } = require('./scanners/drives');
@@ -18,6 +19,11 @@ const { pickDisplay, displayList, fitBounds } = require('./windowing');
 const { createDiscover } = require('./discover');
 const { RARITIES } = require('./badges');
 
+// O identificador de instalação e o diretório dos perfis são os da 0.8.
+const profileRoot = app.getPath('userData');
+app.setName('Lua.');
+fs.mkdirSync(profileRoot, { recursive: true });
+app.setPath('userData', profileRoot);
 app.setAppUserModelId('io.github.proxygameplayss.lua');
 
 const ICON = path.join(__dirname, '..', 'renderer', 'assets', 'icon.png');
@@ -40,6 +46,7 @@ if (!app.requestSingleInstanceLock()) {
   let gamingSince = {};
   let tracker = null;
   let measuring = false;
+  let measureAgain = false;
   let imagesWin = null;
   let lastDriveCheck = 0;
   let boundsTimer = null;
@@ -75,7 +82,7 @@ if (!app.requestSingleInstanceLock()) {
       minWidth: 980,
       minHeight: 620,
       backgroundColor: HEX.test(chrome.bg || '') ? chrome.bg : '#07080f',
-      title: 'Lua',
+      title: 'Lua.',
       icon: themedIconPath(),
       show: false,
       titleBarStyle: isWin ? 'hidden' : 'default',
@@ -177,10 +184,10 @@ if (!app.requestSingleInstanceLock()) {
   function syncTray() {
     if (settings().closeToTray && !tray) {
       tray = new Tray(nativeImage.createFromPath(themedIconPath()).resize({ width: 16, height: 16 }));
-      tray.setToolTip('Lua');
+      tray.setToolTip('Lua.');
       tray.setContextMenu(Menu.buildFromTemplate([
-        { label: 'Abrir a Lua', click: showWindow },
-        { label: 'Procurar jogos', click: () => runScan().catch(() => {}) },
+        { label: 'Abrir Lua.', click: showWindow },
+        { label: 'Procurar jogos', click: () => runScan(true).catch(() => {}) },
         { type: 'separator' },
         { label: 'Sair', click: () => { quitting = true; app.quit(); } },
       ]));
@@ -199,22 +206,30 @@ if (!app.requestSingleInstanceLock()) {
 
   /* ---------- biblioteca ---------- */
   /** Mede a pasta de cada jogo (o tamanho real no disco vale mais que o informado pela loja). */
-  async function computeMissingSizes(only = null) {
-    if (measuring && !only) return;
+  async function computeMissingSizes(only = null, refresh = false) {
+    if (measuring && !only) { measureAgain = true; return; }
     if (!only) measuring = true;
     try {
-      const pending = only ? [only] : store.gamesToMeasure();
+      const pending = only ? [only] : store.gamesToMeasure(refresh ? -1 : 24 * 3600e3);
       const done = new Set();
       for (const g of pending) {
         if (done.has(g.installPath)) continue;
         done.add(g.installPath);
         // durante o jogo, a medição espera para não pesar no disco
         while (!only && gaming.length && settings().gameQuiet) await new Promise((r) => setTimeout(r, 30000));
+        if (g.extra?.noGameFiles || path.resolve(g.installPath) === path.parse(path.resolve(g.installPath)).root) {
+          if (only) throw new Error('Selecione a pasta que contém os arquivos do jogo.');
+          continue;
+        }
         const info = await dirSizeInfo(g.installPath, { timeoutMs: 300000 });
+        if ((!info || !info.files) && only) throw new Error('Não consegui medir os arquivos. Confira a pasta do jogo e as permissões.');
         if (info && info.bytes > 0) { store.setSize(g.installPath, info.bytes, { partial: info.denied > 0 }); broadcastLibrary(); }
       }
     } finally {
-      if (!only) measuring = false;
+      if (!only) {
+        measuring = false;
+        if (measureAgain) { measureAgain = false; computeMissingSizes(null, true).catch(() => {}); }
+      }
     }
   }
 
@@ -241,7 +256,7 @@ if (!app.requestSingleInstanceLock()) {
   }
 
   function diagnosticsText() {
-    const lines = [`Lua ${app.getVersion()} | ${process.platform} ${process.getSystemVersion ? process.getSystemVersion() : ''} | varredura: ${store.data.scannedAt ? new Date(store.data.scannedAt).toISOString() : 'nunca'}`];
+    const lines = [`Lua. ${app.getVersion()} | ${process.platform} ${process.getSystemVersion ? process.getSystemVersion() : ''} | varredura: ${store.data.scannedAt ? new Date(store.data.scannedAt).toISOString() : 'nunca'}`];
     for (const d of store.data.drives || []) lines.push(`Unidade ${d.id} ${d.label || ''} [${d.category}] livre ${Math.round(d.free / 1e9)}/${Math.round(d.size / 1e9)} GB`);
     for (const [, st] of Object.entries(store.data.stores || {})) {
       lines.push(`${st.name}: ${st.count} jogo(s)${st.error ? ' (ERRO)' : ''}`);
@@ -263,7 +278,7 @@ if (!app.requestSingleInstanceLock()) {
     return lines.join('\n');
   }
 
-  function runScan() {
+  function runScan(refreshSizes = false) {
     if (scanning) return scanning;
     send('scan:state', { scanning: true });
     scanning = (async () => {
@@ -277,7 +292,7 @@ if (!app.requestSingleInstanceLock()) {
         driveSig = await quickDriveSignature();
         broadcastLibrary();
         // Tarefas em segundo plano (em paralelo): tamanhos, ícones e capas
-        computeMissingSizes().catch(() => {});
+        computeMissingSizes(null, refreshSizes).catch(() => {});
         (async () => {
           await extractIcons().catch(() => {});
           await findCovers().catch(() => {});
@@ -370,6 +385,8 @@ if (!app.requestSingleInstanceLock()) {
   const accountsPublic = (acc) => require('./accounts').publicAccount(acc);
 
   function registerIpc() {
+    const measureUsage = usageSampler(() => app.getAppMetrics());
+    ipcMain.handle('app:usage', () => measureUsage());
     ipcMain.handle('app:info', () => ({
       version: app.getVersion(),
       platform: process.platform,
@@ -379,7 +396,7 @@ if (!app.requestSingleInstanceLock()) {
       chrome: process.versions.chrome,
     }));
     ipcMain.handle('library:get', () => store.snapshot());
-    ipcMain.handle('library:scan', () => runScan());
+    ipcMain.handle('library:scan', () => runScan(true));
     ipcMain.handle('game:launch', async (_e, id) => {
       const g = findGame(id);
       if (g.available === false) throw new Error('A unidade deste jogo não está conectada.');
@@ -430,8 +447,10 @@ if (!app.requestSingleInstanceLock()) {
     });
     ipcMain.handle('manual:edit', (_e, id, patch) => {
       if (patch && patch.exe && !fs.existsSync(patch.exe)) throw new Error('Executável não encontrado.');
-      store.editManualGame(id, patch || {});
+      const previous = store.data.games[id]?.installPath;
+      const game = store.editManualGame(id, patch || {});
       broadcastLibrary();
+      if (game.installPath !== previous) computeMissingSizes(game).catch(() => {});
       return true;
     });
     ipcMain.handle('manual:remove', (_e, id) => {
@@ -586,6 +605,7 @@ if (!app.requestSingleInstanceLock()) {
       profile: store.profile(),
       stats: store.profileStats(),
       badges: store.badges(),
+      frames: store.frames(),
       rarities: RARITIES,
       ...store.accountState(),
     });
@@ -726,6 +746,7 @@ if (!app.requestSingleInstanceLock()) {
     syncTray();
     win.webContents.once('did-finish-load', () => {
       if (settings().scanOnStartup || !store.data.scannedAt) runScan().catch(() => {});
+      else computeMissingSizes().catch(() => {});
       setTimeout(() => updater.check(), 5000);
       setInterval(() => updater.check(), 6 * 60 * 60 * 1000);
     });
