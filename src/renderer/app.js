@@ -628,7 +628,7 @@ function rowHtml(g) {
   </div>`;
 }
 
-/** Cartões dos discos (usado em Configurações > Dispositivos). */
+/** Cartões dos discos (usado em Configurações > Computador). */
 function devicesHtml() {
   const drives = state.library.drives;
   const games = state.library.games;

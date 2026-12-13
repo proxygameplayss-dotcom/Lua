@@ -43,7 +43,6 @@ const CI = {
 
 const CFG_TABS = [
   ['computador', 'Computador', CI.pc],
-  ['dispositivos', 'Dispositivos', CI.disk],
   ['perfil', 'Perfil', CI.user],
   ['personalizacao', 'Personalização', CI.palette],
   ['desempenho', 'Desempenho', CI.gauge],
@@ -82,7 +81,7 @@ function hoursText(minutes) {
 }
 
 /* ---------- tela ---------- */
-const cfgPages = () => ({ computador: pageComputer, dispositivos: pageDevices, perfil: pageProfile, personalizacao: pageLook, desempenho: pagePerf, sons: pageSounds, geral: pageGeneral, sobre: pageAbout });
+const cfgPages = () => ({ computador: pageComputer, perfil: pageProfile, personalizacao: pageLook, desempenho: pagePerf, sons: pageSounds, geral: pageGeneral, sobre: pageAbout });
 
 function renderSettings(view) {
   if (!CFG_TABS.some(([id]) => id === cfg.tab)) cfg.tab = 'computador';
@@ -138,7 +137,7 @@ function pageComputer() {
   const head = pageTitle('Computador', 'As peças e o sistema da sua máquina, lidos direto do Windows.', refresh);
   if (!hw) {
     const sk = (icon, label) => `<div class="spec"><div class="sic">${icon}</div><div class="body"><div class="sk">${label}</div><div class="shimmer-line"></div></div></div>`;
-    return head + `<div class="spec-grid">${sk(CI.windows, 'Sistema operacional')}${sk(CI.tag, 'Versão do sistema')}${sk(CI.board, 'Placa-mãe')}${sk(CI.cpu, 'Processador')}${sk(CI.gpu, 'Placa de vídeo')}${sk(CI.ram, 'Memória RAM')}</div>`;
+    return head + `<div class="spec-grid">${sk(CI.windows, 'Sistema operacional')}${sk(CI.tag, 'Versão do sistema')}${sk(CI.board, 'Placa-mãe')}${sk(CI.cpu, 'Processador')}${sk(CI.gpu, 'Placa de vídeo')}${sk(CI.ram, 'Memória RAM')}</div>` + storageHtml();
   }
   const os = hw.os || {};
   const cpu = hw.cpu || {};
@@ -152,17 +151,6 @@ function pageComputer() {
   const gpuDetail = gpus.map((g) => [g.vram ? `${formatBytes(g.vram)} de memória` : '', g.driver ? `driver ${g.driver}` : ''].filter(Boolean).join(', ')).filter(Boolean).join(' | ');
   const version = [os.version, os.build ? `compilação ${os.build}` : ''].filter(Boolean).join(' · ');
 
-  const drives = state.library.drives || [];
-  const disks = (hw.disks || []).map((d) => {
-    const kind = d.bus === 'NVMe' ? 'SSD NVMe' : d.media === 'SSD' ? 'SSD' : d.media === 'HDD' ? 'HD' : d.bus === 'USB' ? 'USB' : 'Disco';
-    const vols = d.letters.map((l) => drives.find((x) => x.id.toUpperCase() === `${l.toUpperCase()}:`)).filter(Boolean).map((v) => {
-      const used = v.size ? (v.size - v.free) / v.size : 0;
-      return `<div class="vol"><span>${esc(v.label || 'Disco local')} (${esc(v.id)})</span><span class="bar ${used > 0.9 ? 'high' : ''}"><i style="width:${(used * 100).toFixed(1)}%"></i></span><span>${formatBytes(v.free, { zero: '0 B' })} livres de ${formatBytes(v.size)}</span></div>`;
-    }).join('');
-    return `<div class="disk"><div><div class="dn">${esc(d.name)}</div><div class="dm">${esc([kind, d.bus && d.bus !== 'NVMe' ? d.bus : '', d.letters.length ? `unidade ${d.letters.map((l) => l + ':').join(', ')}` : 'sem letra', d.health && d.health !== 'Healthy' ? `saúde: ${d.health}` : ''].filter(Boolean).join(' · '))}</div></div><div class="dz">${formatBytes(d.size)}</div>${vols ? `<div class="vols">${vols}</div>` : ''}</div>`;
-  }).join('');
-  const fallbackDisks = !disks && drives.length ? drives.map((v) => `<div class="disk"><div><div class="dn">${esc(v.label || 'Disco local')} (${esc(v.id)})</div><div class="dm">${esc(CATEGORY[v.category] || 'Disco')}${v.model ? ` · ${esc(v.model)}` : ''}</div></div><div class="dz">${formatBytes(v.size)}</div></div>`).join('') : '';
-
   return head + `
     <div class="pc-hero"><div class="pc-ic">${CI.pc}</div><div class="grow"><h3>${esc(os.name || 'Computador')}</h3><p>${esc([cpu.name, ram.total ? `${formatBytes(ram.total)} de RAM` : '', gpus[0] && gpus[0].name].filter(Boolean).join(' · '))}</p></div>
       <span class="pill">Lido ${esc(timeAgo(hw.at))}</span></div>
@@ -173,16 +161,20 @@ function pageComputer() {
       ${spec(CI.cpu, 'Processador', cpu.name, cpuDetail)}
       ${spec(CI.gpu, 'Placa de vídeo', gpuValue, gpuDetail)}
       ${spec(CI.ram, 'Memória RAM', ram.total ? formatBytes(ram.total) : '', ramDetail)}
-      <div class="spec full"><div class="sic">${CI.disk}</div><div class="body"><div class="sk">Dispositivos de armazenamento</div>
-        <div class="sv">${(hw.disks || []).length || drives.length} ${((hw.disks || []).length || drives.length) === 1 ? 'dispositivo' : 'dispositivos'}</div>
-        <div class="disk-list">${disks || fallbackDisks || '<div class="sd">Nenhum disco identificado.</div>'}</div></div></div>
-    </div>`;
+    </div>` + storageHtml(hw.disks);
 }
 
-/* ---------- Dispositivos ---------- */
-function pageDevices() {
-  const n = state.library.drives.length;
-  return pageTitle('Dispositivos', `${n} ${n === 1 ? 'unidade conectada' : 'unidades conectadas'}. Veja o espaço de cada disco e os jogos instalados nele.`, `<button class="btn small" data-action="scan">${CI.refresh} Procurar de novo</button>`) + devicesHtml();
+function storageHtml(disks = []) {
+  const details = disks.map((d) => {
+    const kind = d.bus === 'NVMe' ? 'SSD NVMe' : d.media === 'HDD' ? 'HD' : d.media;
+    const info = [kind, d.bus !== 'NVMe' && d.bus, d.letters.length ? d.letters.map((l) => l + ':').join(', ') : 'sem letra',
+      d.health && d.health !== 'Healthy' && `Saúde ${d.health}`];
+    return `<div class="disk"><div><div class="dn">${esc(d.name)}</div><div class="dm">${esc(info.filter(Boolean).join(' · '))}</div></div><div class="dz">${formatBytes(d.size)}</div></div>`;
+  }).join('');
+  return `<section class="storage"><h3>${CI.disk} Dispositivos de armazenamento</h3>
+    ${devicesHtml()}
+    ${details ? `<details><summary>Detalhes dos discos físicos (${disks.length})</summary><div class="disk-list">${details}</div></details>` : ''}
+  </section>`;
 }
 
 /* ---------- Personalização ---------- */
@@ -330,7 +322,6 @@ function pageGeneral() {
   const displays = cfg.displays || [];
   const displayCards = displays.map((d) => `<button class="choice col display-card ${s.display === d.id ? 'active' : ''}" data-display="${esc(d.id)}">${check}<span class="scr">${d.index}</span><div class="ct"><b>${esc(d.label)}</b><small>${d.width} x ${d.height}${d.hz ? ` · ${d.hz} Hz` : ''}${d.scale && d.scale !== 1 ? ` · escala ${Math.round(d.scale * 100)}%` : ''}</small><small>${[d.primary ? 'Principal' : '', d.current ? 'A Lua está aqui' : ''].filter(Boolean).join(' · ') || '&nbsp;'}</small></div></button>`).join('');
   const scanned = state.library.scannedAt ? `${timeAgo(state.library.scannedAt)}${state.library.durationMs ? ` (${(state.library.durationMs / 1000).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} s)` : ''}` : 'nunca';
-  const warns = (state.library.warnings || []).map((w) => `<li><b>${esc((STORES[w.store] || {}).name || w.store)}:</b> ${esc(w.message)}</li>`).join('');
   const canLogin = state.info.platform === 'win32' && !state.info.isPortable;
   return pageTitle('Geral', 'Janela, monitor, segundo plano e biblioteca.') + `
     <div class="panel"><h3>Janela</h3><div class="choices three">
@@ -351,16 +342,34 @@ function pageGeneral() {
       ${sw('scanOnStartup', 'Procurar jogos ao abrir', 'Atualiza a biblioteca toda vez que a Lua é iniciada.')}
       ${sw('watchDrives', 'Detectar dispositivos conectados', 'Quando um HD externo ou pendrive é conectado ou removido, a biblioteca é atualizada sozinha.')}
       ${sw('deepDriveScan', 'Varredura profunda das unidades', 'Procura bibliotecas da Steam, pastas do Xbox e jogos da Epic em todas as unidades.')}
-      <div class="setting"><div class="txt"><div class="t">Última varredura</div><div class="d">${esc(scanned)}</div></div><button class="btn small" data-action="scan">Procurar agora</button></div>
-    </div>
-    ${diagnosticsHtml()}
-    ${warns ? `<div class="panel"><h3>Avisos da última varredura</h3><div class="setting"><ul style="margin:0;padding-left:18px;color:var(--muted);line-height:1.6">${warns}</ul></div></div>` : ''}`;
+      <div class="setting"><div class="txt"><div class="t">Diagnóstico da varredura</div><div class="d">Última varredura · ${esc(scanned)}</div></div>
+        <button class="btn small" data-action="diagnose">${CI.refresh} Iniciar varredura</button></div>
+    </div>`;
 }
 
-function diagnosticsHtml() {
-  const stores = state.library.stores || {};
+async function runDiagnostics() {
+  const heading = `<header><h2 id="diagTitle">Diagnóstico da varredura</h2><button class="btn small ghost" data-close-modal>Fechar</button></header>`;
+  openModal(`${heading}<div class="diag-body" role="status">Verificando unidades, lojas e jogos…</div>`, 'diagnostics');
+  const card = $('#modal .diagnostics');
+  card.setAttribute('role', 'dialog');
+  card.setAttribute('aria-labelledby', 'diagTitle');
+  card.querySelector('button').focus();
+  sfx('scan');
+  const result = await call(() => api.scan());
+  if (!card.isConnected || $('#modal').hidden) return;
+  const body = card.querySelector('.diag-body');
+  body.innerHTML = result ? diagnosticsHtml(result) : 'A varredura falhou. Tente novamente.';
+  const copy = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 2h12a2 2 0 0 1 2 2v13h-2V4H8zM4 6h11a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2zm0 2v12h11V8z" fill-rule="evenodd"/></svg>';
+  card.insertAdjacentHTML('beforeend', `<footer>
+    <button class="btn small" data-action="diagnose">${CI.refresh} Repetir</button>
+    ${result ? `<button class="btn primary" data-action="copy-diagnostics">${copy} Copiar tudo</button>` : ''}
+  </footer>`);
+}
+
+function diagnosticsHtml(result) {
+  const stores = result.stores || {};
+  const warns = (result.warnings || []).map((w) => `<li><b>${esc((STORES[w.store] || {}).name || w.store)}</b> · ${esc(w.message)}</li>`).join('');
   const ids = Object.keys(STORES).filter((id) => stores[id]);
-  if (!ids.length) return '';
   const rows = ids.map((id) => {
     const st = stores[id];
     const sources = (st.meta && st.meta.sources) || [];
@@ -369,8 +378,9 @@ function diagnosticsHtml() {
     const clientLine = c ? `<div class="d">Aplicativo: ${c.found ? `${esc(c.path)} <b>(${esc(c.drive || '?')})</b>` : 'não instalado'}</div>` : '';
     return `<div class="setting diag"><div class="txt"><div class="t store-tag">${storeBadge(id)} <span style="color:var(--muted);font-weight:500">${st.count} ${st.count === 1 ? 'jogo' : 'jogos'}${st.error ? ' · erro na leitura' : ''}</span></div>${clientLine}${list ? `<ul class="src-list">${list}</ul>` : ''}</div></div>`;
   }).join('');
-  return `<div class="panel"><h3>Diagnóstico da varredura</h3>${rows}
-    <div class="setting"><div class="txt"><div class="t">Algum jogo não apareceu?</div><div class="d">Copie o diagnóstico e envie junto com o relato do problema.</div></div><button class="btn small" data-action="copy-diagnostics">Copiar diagnóstico</button></div></div>`;
+  return `<p>Varredura concluída · ${result.games.length} ${result.games.length === 1 ? 'jogo' : 'jogos'}</p>
+    ${warns ? `<ul>${warns}</ul>` : ''}${rows || 'Nenhuma loja identificada.'}
+    <p class="muted">O relatório inclui os caminhos locais dos jogos. Revise antes de compartilhar.</p>`;
 }
 
 /* ---------- Sobre ---------- */
@@ -439,6 +449,7 @@ async function settingsClick(t) {
     return true;
   }
   switch (t.dataset.action) {
+    case 'diagnose': await runDiagnostics(); return true;
     case 'hw-refresh': sfx('click'); loadHardware(true); return true;
     case 'organize-shelves': sfx('click'); openModal(shelvesModal()); return true;
     case 'reset-look': {

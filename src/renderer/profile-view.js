@@ -53,28 +53,104 @@ const RARITY = {
 };
 const FRAMES = [['none', 'Sem moldura'], ['ring', 'Anel'], ['glow', 'Brilho'], ['rainbow', 'Arco-íris'], ['moon', 'Lua']];
 
+// Silhueta, facetas de luz e detalhes de cada peça, em uma grade de 64 px.
+const JEWELS = {
+  moon: ['#adfff4','#15cec9','#4850cb',
+    'M40 6A26 26 0 1 0 58 42C35 51 18 22 40 6Z',
+    'M40 6Q9 13 13 39L7 32Q8 10 40 6M14 49Q40 66 58 42L38 49Z',
+    'M46 11L49 21L58 24L49 27L46 37L43 27L34 24L43 21Z'],
+  compass: ['#9feaff','#3687ff','#3e2aaf',
+    'M32 2L39 10Q53 14 55 25L62 32L55 39Q52 52 39 55L32 62L25 55Q12 52 9 39L2 32L9 25Q12 12 25 9Z',
+    'M32 2V32H2L9 25Q12 12 25 9ZM32 62V32H62L55 39Q52 52 39 55Z',
+    'M48 15L37 37L15 49L27 27ZM29 32A3 3 0 1 0 35 32A3 3 0 1 0 29 32'],
+  stack: ['#fff2ab','#ffac38','#ed426a',
+    'M4 42L32 27L60 42V47L32 61L4 47ZM4 28L32 13L60 28V33L32 47L4 33ZM4 18L32 4L60 18V23L32 37L4 23Z',
+    'M4 18L32 4L60 18L32 32ZM4 33L32 47V52L4 38ZM4 47L32 61V56L4 42Z',
+    'M20 18L32 12L44 18L32 24Z'],
+  camera: ['#ffdbed','#ff6adb','#8131de',
+    'M5 22Q5 16 11 16H18L22 9H42L46 16H53Q59 16 59 22V48Q59 54 53 54H11Q5 54 5 48Z',
+    'M5 25H59V30H5ZM12 54L41 25H54L25 54Z',
+    'M32 20A14 14 0 1 0 32 48A14 14 0 1 0 32 20M32 25A9 9 0 1 0 32 43A9 9 0 1 0 32 25M12 20H18V23H12Z'],
+  heart: ['#ffc6c4','#ff4268','#b318aa',
+    'M32 59L9 36C-6 18 16 -4 32 14C48 -4 70 18 55 36Z',
+    'M32 14L21 30L9 36L4 21L16 10ZM32 59L21 30H44ZM44 30L53 11L60 25Z',
+    'M12 23Q13 13 23 15L20 18L16 24Z'],
+  hourglass: ['#baffff','#13aaff','#5a39e9',
+    'M12 5H52V12H48V19L37 32L48 45V52H52V59H12V52H16V45L27 32L16 19V12H12Z',
+    'M12 5H52L46 9H12ZM16 12H24L32 32L16 19ZM12 52H52L42 56H12Z',
+    'M23 19H41L32 31ZM21 49L32 39L43 49ZM31 33H33V37H31Z'],
+  shop: ['#b8ffcd','#0fdab2','#2065da',
+    'M12 9H52L60 25Q60 32 55 33V55H9V33Q4 32 4 25Z',
+    'M4 25L12 9H52L60 25ZM10 36H54V40H10Z',
+    'M20 9H27L25 26Q21 34 15 26ZM37 9H44L49 26Q43 34 39 26ZM17 39H30V49H17ZM37 39H47V55H37Z'],
+  drive: ['#b2faff','#4283ff','#8220cd',
+    'M14 9H50L60 37V50L55 55H9L4 50V37Z',
+    'M14 9H50L4 37ZM4 37H60L55 41H9Z',
+    'M15 45H35V49H15ZM46 44H51V49H46ZM24 20H43L41 23H22Z'],
+  target: ['#ffe6ac','#ff7359','#bd146b',
+    'M30 8A26 26 0 1 0 30 60A26 26 0 1 0 30 8Z',
+    'M30 8V34H4A26 26 0 0 1 30 8M30 34H56A26 26 0 0 1 30 60Z',
+    'M30 16A18 18 0 1 0 30 52A18 18 0 1 0 30 16M30 21A13 13 0 1 0 30 47A13 13 0 1 0 30 21M25 39L29 30L49 10L50 6L58 2L56 10L62 11L53 17L49 16Z'],
+  rocket: ['#dcfcff','#58c2ff','#4647f4',
+    'M12 33L6 26L15 18L25 19Q39 2 59 5Q62 25 45 39L46 49L38 58L31 52L20 51L13 44Z',
+    'M13 44L59 5Q39 2 25 19L12 33ZM3 61L10 45L19 54Z',
+    'M39 16A9 9 0 1 0 39 34A9 9 0 1 0 39 16M39 20A5 5 0 1 0 39 30A5 5 0 1 0 39 20M9 55L14 48L16 50Z'],
+  shieldStar: ['#ffd2ff','#b268ff','#5023cf',
+    'M32 5L48 12V21L63 14L59 27L52 30L58 29L53 38L46 40Q42 52 32 60Q22 52 18 40L11 38L6 29L12 30L5 27L1 14L16 21V12Z',
+    'M32 5V60L21 38L16 12ZM1 14L16 21V27L5 23ZM63 14L48 21V27L59 23Z',
+    'M32 14L36 23L46 25L39 32L40 42L32 37L24 42L25 32L18 25L28 23Z'],
+  flame: ['#ffdda2','#ff4eaa','#7421ec',
+    'M30 2Q50 16 46 28L52 20C68 50 41 65 26 60Q3 54 10 27L17 35Q15 22 26 17Z',
+    'M30 2Q50 16 46 28L38 40L35 22L25 29L26 17ZM10 27L25 56L13 48Z',
+    'M32 25C39 38 49 50 32 57C17 53 22 39 26 37L29 43Z'],
+  library: ['#f6caff','#c05aff','#5027dd',
+    'M5 10H19V54H5ZM21 5H35V54H21ZM36 15L49 10L61 50L48 55ZM3 56H61V61H3Z',
+    'M5 10H11V54H5ZM21 5H27V54H21ZM36 15L42 13L54 52L48 55Z',
+    'M5 18H19V23H5ZM21 38H35V43H21ZM39 24L52 19L54 25L41 30Z'],
+  trophy: ['#fff6bb','#ffaf33','#db3c9e',
+    'M14 7H50V13H62L58 30L46 36L36 42V50L49 53V59H15V53L28 50V42L18 36L6 30L2 13H14ZM14 19H9L11 26L16 29ZM50 19H55L53 26L48 29Z',
+    'M14 7H31V41L20 34ZM15 53H49L42 56H15Z',
+    'M32 12L36 20L45 21L38 27L40 36L32 31L24 36L26 27L19 21L28 20Z'],
+  crown: ['#fff9ac','#ffb122','#ef4560',
+    'M2 16L19 27L32 4L45 27L62 16L53 49H11ZM11 52H53V58H11Z',
+    'M2 16L19 27L11 49ZM32 4V49L19 27ZM62 16L45 27L53 49ZM11 52H53L39 55H11Z',
+    'M32 20L40 32L32 44L24 32ZM10 29L17 34L14 40ZM54 29L47 34L50 40Z'],
+  gem: ['#efffff','#51e2ff','#8237fc',
+    'M4 23L17 6H47L60 23L32 60Z',
+    'M4 23L17 6L21 23ZM21 23L32 6L43 23ZM60 23L43 23L32 60ZM21 23H43L32 60Z',
+    'M4 23H60L43 26H21ZM17 6L32 6L21 21ZM43 21L47 6L60 23Z'],
+  bolt: ['#fffdd4','#ffce18','#ff4c20',
+    'M37 2L8 36H25L17 62L57 22H38L47 2Z',
+    'M37 2L8 36L31 29L47 2ZM17 62L31 29L57 22Z',
+    'M35 11L17 32L28 29Z'],
+  castle: ['#fff0ae','#ff9354','#be2d9e',
+    'M5 19H10V25H15V19H20V33H23V12L32 3L41 12V33H44V19H49V25H54V19H59V58H5Z',
+    'M5 29H20V58H5ZM23 12L32 3V33H23ZM44 29H59V58H44Z',
+    'M26 58V46Q32 37 38 46V58ZM29 17H35V26H29ZM10 35H15V44H10ZM49 35H54V44H49Z'],
+};
+
 let badgeUid = 0;
-/** Desenho de uma insígnia. Épicas e lendárias ganham brilho animado; a única usa as cores do jogador. */
 function badgeSvg(b, { size = 56, unique = null } = {}) {
-  const r = RARITY[b.rarity] || RARITY.comum;
-  const u = b.rarity === 'unica' ? (unique || {}) : null;
-  const shape = BADGE_SHAPES[(u && u.shape) || r.shape] || BADGE_SHAPES.circle;
-  const a = u ? window.LuaTheme.mix(u.color || r.b, '#ffffff', 0.35) : r.a;
-  const c = u ? (u.color || r.b) : r.b;
-  const ic = u ? (u.iconColor || '#ffffff') : r.ic;
-  const icon = BI[(u && u.icon) || b.icon] || BI.star;
+  const u = unique || {};
+  const base = u.color || RARITY.unica.b;
+  const [light, mid, dark, shape, facets, motif] = JEWELS[b.icon] || [
+    window.LuaTheme.mix(base, '#ffffff', 0.55), base, window.LuaTheme.mix(base, '#000000', 0.45),
+    BADGE_SHAPES[u.shape] || BADGE_SHAPES.shield, 'M0 0H64L0 50ZM64 64H12L64 36Z', '',
+  ];
   const id = `bd${++badgeUid}`;
-  const animated = b.rarity === 'epica' || b.rarity === 'lendaria';
-  return `<span class="bdg r-${b.rarity} ${b.unlocked === false ? 'locked' : ''}" style="--bs:${size}px">
-    ${b.rarity === 'lendaria' && b.unlocked !== false ? '<span class="aura"></span><i class="spk s1"></i><i class="spk s2"></i><i class="spk s3"></i>' : ''}
-    <svg viewBox="0 0 64 64" aria-hidden="true"><defs>
-      <linearGradient id="${id}g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${c}"/></linearGradient>
-      <clipPath id="${id}c"><path d="${shape}"/></clipPath></defs>
-      <path d="${shape}" fill="url(#${id}g)"/>
-      <path d="${shape}" fill="none" stroke="#fff" stroke-opacity=".38" stroke-width="2.2" transform="translate(32 32) scale(.84) translate(-32 -32)"/>
-      ${animated && b.unlocked !== false ? `<g clip-path="url(#${id}c)"><rect class="shine" x="-10" y="-12" width="14" height="90" fill="#fff" opacity=".45"/></g>` : ''}
-      <g transform="translate(18 18) scale(1.1667)"><path d="${icon}" fill="${ic}" fill-rule="evenodd"/></g>
-      ${b.unlocked === false ? `<g transform="translate(40 40) scale(.75)"><circle cx="12" cy="12" r="12" fill="#000" opacity=".55"/><path d="${BI.lock}" fill="#fff" transform="translate(4 4) scale(.66)"/></g>` : ''}
+  const animated = b.unlocked && ['epica', 'lendaria'].includes(b.rarity);
+  return `<span class="bdg r-${b.rarity} ${b.unlocked ? '' : 'locked'}" style="--bs:${size}px;--gem:${mid}">
+    ${animated && b.rarity === 'lendaria' ? '<span class="aura"></span><i class="spk s1"></i><i class="spk s2"></i><i class="spk s3"></i>' : ''}
+    <svg viewBox="0 0 64 66" aria-hidden="true"><defs>
+      <linearGradient id="${id}g" x2=".36" y2="1"><stop stop-color="${light}"/><stop offset=".5" stop-color="${mid}"/><stop offset="1" stop-color="${dark}"/></linearGradient>
+      <clipPath id="${id}c"><path d="${shape}" clip-rule="evenodd"/></clipPath></defs>
+      <path d="${shape}" fill="${dark}" transform="translate(0 3)" stroke="${dark}" stroke-linejoin="round" stroke-width="2" fill-rule="evenodd"/>
+      <path d="${shape}" fill="url(#${id}g)" stroke="${light}" stroke-width="1.3" stroke-linejoin="round" fill-rule="evenodd"/>
+      <g clip-path="url(#${id}c)"><path d="${facets}" fill="white" opacity=".32"/>
+        ${animated ? '<rect class="shine" x="-10" y="-12" width="14" height="90" fill="#fff" opacity=".45"/>' : ''}
+      </g>
+      ${motif ? `<path d="${motif}" fill="#fffdf3" fill-rule="evenodd"/>` : `<path d="${BI[u.icon] || BI.moon}" transform="translate(14 14) scale(1.5)" fill="${esc(u.iconColor || '#ffffff')}" fill-rule="evenodd"/>`}
+      <path d="M12 3L14 9L20 11L14 13L12 19L10 13L4 11L10 9ZM53 45L55 50L60 52L55 54L53 59L51 54L46 52L51 50Z" fill="#fff"/>
     </svg></span>`;
 }
 
@@ -93,6 +169,7 @@ function avatarHtml(p, cls = '') {
 
 /* ---------- dados ---------- */
 let profileTimer = null;
+let pendingProfile = {};
 async function loadProfile() {
   const r = await call(() => api.getProfile());
   if (r) {
@@ -106,12 +183,19 @@ async function loadProfile() {
 }
 
 function saveProfileSoon(patch) {
+  pendingProfile = { ...pendingProfile, ...patch };
   cfg.profile = { ...cfg.profile, ...patch };
   clearTimeout(profileTimer);
-  profileTimer = setTimeout(async () => {
-    const p = await call(() => api.setProfile(patch));
-    if (p) { cfg.profile = p; renderSideProfile(); }
-  }, 450);
+  profileTimer = setTimeout(flushProfile, 400);
+}
+
+async function flushProfile() {
+  clearTimeout(profileTimer);
+  if (!Object.keys(pendingProfile).length) return;
+  const patch = pendingProfile;
+  pendingProfile = {};
+  const p = await call(() => api.setProfile(patch));
+  if (p) { cfg.profile = { ...p, ...pendingProfile }; renderSideProfile(); }
 }
 
 async function saveProfile(patch, { rerender = true } = {}) {
@@ -161,23 +245,22 @@ function pageProfile() {
     <div class="pf-card">
       <div class="pf-banner ${p.banner ? 'has-img' : ''}" ${bannerStyle}>
         ${p.banner ? `<img alt="" src="${esc(coverUrl(p.banner))}"/>` : ''}
-        <div class="pf-banner-actions"><button class="btn small" data-action="pick-banner">${CI.camera} ${p.banner ? 'Trocar banner' : 'Colocar banner'}</button>${p.banner ? '<button class="btn small" data-action="remove-banner">Remover</button>' : ''}</div>
       </div>
       <div class="pf-body">
         <button class="avatar-big" data-action="pick-avatar" title="Trocar foto de perfil (imagem ou GIF)">${avatarHtml(p, 'big')}<span class="cam">${CI.camera}<span>Trocar foto</span></span></button>
         <div class="pf-id">
           <input class="p-name" data-profile="name" maxlength="40" placeholder="Nome do perfil" value="${esc(p.name)}" spellcheck="false" aria-label="Nome do perfil"/>
           <div class="p-user">${acc ? `@${esc(acc.username)}` : 'sem conta'}${acc ? `<button class="link-btn" data-action="acc-username">editar</button>` : ''}</div>
-          <div class="pf-showcase">${showcase.length ? showcase.map((b) => `<span class="sc-item" title="${esc(b.name)}: ${esc(b.desc)}">${badgeSvg(b, { size: 34, unique: p.unique })}</span>`).join('') : '<span class="sc-hint">Escolha até 3 insígnias para mostrar aqui</span>'}</div>
+          ${showcase.length ? `<div class="pf-showcase">${showcase.map((b) => `<button class="sc-item" data-badge="${b.id}" title="${esc(badgeName(b, p))}">${badgeSvg(b, { size: 34, unique: p.unique })}</button>`).join('')}</div>` : ''}
         </div>
-      </div>
-      <div class="p-row">
-        <textarea class="p-phrase" data-profile="phrase" maxlength="120" placeholder="Escreva uma frase sua…" spellcheck="false">${esc(p.phrase)}</textarea>
-        <label class="p-fav" title="Escolher jogo favorito">
-          <div class="pf-cover">${fav ? coverHtml(fav) : CI.gamepad}</div>
-          <div class="pf-txt"><small>Jogo favorito</small><b>${fav ? esc(fav.title) : 'Escolher…'}</b></div>
-          <select data-profile="favoriteGameId" aria-label="Jogo favorito">${options}</select>
-        </label>
+        <div class="p-row">
+          <textarea class="p-phrase" data-profile="phrase" maxlength="120" placeholder="Escreva uma frase sua…" spellcheck="false">${esc(p.phrase)}</textarea>
+          <label class="p-fav" title="Escolher jogo favorito">
+            <div class="pf-cover">${fav ? coverHtml(fav) : CI.gamepad}</div>
+            <div class="pf-txt"><small>Jogo favorito</small><b>${fav ? esc(fav.title) : 'Escolher…'}</b></div>
+            <select data-profile="favoriteGameId" aria-label="Jogo favorito">${options}</select>
+          </label>
+        </div>
       </div>
     </div>
     <div class="stats">
@@ -187,7 +270,7 @@ function pageProfile() {
     </div>
     <div class="panel"><h3>Personalizar perfil</h3>
       <div class="setting"><div class="txt"><div class="t">Foto de perfil</div><div class="d">Imagem ou GIF animado (até 15 MB).</div></div><button class="btn small" data-action="pick-avatar">${CI.camera} Trocar foto</button>${p.avatar ? '<button class="btn small ghost" data-action="remove-avatar">Remover</button>' : ''}</div>
-      <div class="setting"><div class="txt"><div class="t">Banner</div><div class="d">Imagem ou GIF animado no topo do cartão (até 25 MB). Sem banner, vale a cor ao lado.</div></div>
+      <div class="setting"><div class="txt"><div class="t">Banner</div><div class="d">Imagem ou GIF animado no fundo do cartão (até 25 MB). Sem banner, vale a cor ao lado.</div></div>
         <div class="color-mini"><input type="color" data-pcolor="bannerColor" value="${esc(p.bannerColor || window.LuaTheme.computeLook(state.settings).accent2)}" aria-label="Cor do banner"/></div>
         <button class="btn small" data-action="pick-banner">${CI.camera} ${p.banner ? 'Trocar' : 'Escolher'}</button>${p.banner ? '<button class="btn small ghost" data-action="remove-banner">Remover</button>' : ''}</div>
       <div class="group-label" style="padding-top:12px">Moldura da foto</div>
@@ -199,24 +282,39 @@ function pageProfile() {
     ${accountPanel(acc)}`;
 }
 
+let activeBadge = null;
+const badgeName = (b, p) => b.rarity === 'unica' && p.unique?.name || b.name;
+
 function badgesPanel(badges, p, unlocked) {
   if (!badges.length) return '';
-  const groups = (cfg.rarities && cfg.rarities.length ? cfg.rarities : Object.keys(RARITY).map((id) => ({ id, name: RARITY[id].name })));
   const sc = new Set(p.showcase || []);
-  const tile = (b) => `<button class="badge-tile r-${b.rarity} ${b.unlocked ? '' : 'locked'} ${sc.has(b.id) ? 'shown' : ''}" ${b.unlocked ? `data-showcase="${b.id}"` : 'disabled'} title="${b.unlocked ? (sc.has(b.id) ? 'Tirar do perfil' : 'Mostrar no perfil') : 'Ainda bloqueada'}">
-      ${sc.has(b.id) ? check : ''}${badgeSvg(b, { size: 58, unique: p.unique })}
-      <b>${esc(b.rarity === 'unica' ? (p.unique && p.unique.name) || b.name : b.name)}</b><small>${esc(b.desc)}</small>
-      ${b.unlocked ? `<span class="rar">${RARITY[b.rarity].name}</span>` : `<span class="bar"><i style="width:${b.pct}%"></i></span><span class="prog">${esc(fmtProgress(b))}</span>`}
-    </button>`;
-  const sections = groups.map((g) => {
-    const list = badges.filter((b) => b.rarity === g.id);
-    if (!list.length) return '';
-    const anim = g.id === 'epica' || g.id === 'lendaria' ? '<span class="pill accent">animadas</span>' : g.id === 'unica' ? '<span class="pill">personalizável</span>' : '';
-    return `<div class="group-label r-label r-${g.id}">${esc(g.name === 'Única' ? 'Única' : g.name + (list.length > 1 ? 's' : ''))} ${anim}</div><div class="badge-grid">${list.map(tile).join('')}</div>${g.id === 'unica' ? uniqueEditor(p.unique || {}) : ''}`;
-  }).join('');
-  return `<div class="panel"><h3><span class="grow">Insígnias</span><span class="pill accent" style="text-transform:none;letter-spacing:0">${unlocked} de ${badges.length}</span></h3>
-    <div class="note" style="padding-top:2px">Toque numa insígnia conquistada para mostrar no seu perfil (até 3). Épicas e lendárias são animadas.</div>
-    ${sections}<div style="height:8px"></div></div>`;
+  const current = badges.find((b) => b.id === activeBadge) || badges.find((b) => b.unlocked && sc.has(b.id)) || badges[0];
+  const group = (earned, title) => {
+    const items = badges.filter((b) => b.unlocked === earned);
+    if (!items.length) return '';
+    return `<h4>${title}</h4><div class="badge-grid">${items.map((b) => {
+      const label = esc(badgeName(b, p));
+      return `<button class="badge-tile" data-badge="${b.id}" aria-pressed="${current === b}" title="${label}" aria-label="${label}">
+        ${badgeSvg(b, { size: 40, unique: p.unique })}
+        ${earned ? (sc.has(b.id) ? check : '') : `<svg class="lock" viewBox="0 0 24 24"><path d="${BI.lock}" fill-rule="evenodd"/></svg>`}
+      </button>`;
+    }).join('')}</div>`;
+  };
+  const r = RARITY[current.rarity];
+  return `<section class="panel badges"><h3><span class="grow">Insígnias</span><span class="pill accent">${unlocked} de ${badges.length}</span></h3>
+    <div class="badge-gallery">
+      <div>${group(true, 'Conquistadas')}${group(false, 'Para desbloquear')}</div>
+      <div class="badge-detail" aria-live="polite" style="--tone:${r.b}">
+        <div class="badge-art">${badgeSvg(current, { size: 112, unique: p.unique })}</div>
+        <strong data-badge-name>${esc(badgeName(current, p))}</strong>
+        <span class="rarity">${r.name} · ${current.unlocked ? 'Conquistada' : 'Bloqueada'}</span>
+        <p>${esc(current.desc)}</p>
+        ${current.unlocked ? `<button class="btn small ${sc.has(current.id) ? '' : 'primary'}" data-showcase="${current.id}">${sc.has(current.id) ? 'Tirar do perfil' : 'Mostrar no perfil'} (${sc.size}/3)</button>` :
+          `<span class="bar"><i style="width:${current.pct}%"></i></span><small>${esc(fmtProgress(current))}</small>`}
+      </div>
+    </div>
+    ${current.rarity === 'unica' ? uniqueEditor(p.unique || {}) : ''}
+  </section>`;
 }
 
 function uniqueEditor(u) {
@@ -292,6 +390,16 @@ const cleanErr = (e) => String(e && e.message ? e.message : e).replace(/^Error i
 
 /** Trata cliques do perfil. Devolve true se tratou. */
 async function profileClick(t) {
+  if (t.closest('#cfgPage') && t.tagName === 'BUTTON' && Object.keys(pendingProfile).length) await flushProfile();
+  if (t.dataset.badge) {
+    activeBadge = t.dataset.badge;
+    const jump = t.classList.contains('sc-item');
+    rerenderPage();
+    const button = document.querySelector(`.badge-tile[data-badge="${activeBadge}"]`);
+    if (jump) button?.closest('.badges').scrollIntoView({ block: 'center' });
+    button?.focus({ preventScroll: true });
+    return true;
+  }
   if (t.dataset.frame) { sfx('click'); await saveProfile({ frame: t.dataset.frame }); return true; }
   if (t.dataset.showcase) {
     const cur = (cfg.profile && cfg.profile.showcase) || [];
@@ -356,14 +464,16 @@ document.addEventListener('input', (e) => {
   if (!el.dataset) return;
   if (el.dataset.profile && el.tagName !== 'SELECT') saveProfileSoon({ [el.dataset.profile]: el.value });
   if (el.dataset.uname !== undefined) {
-    clearTimeout(profileTimer);
-    profileTimer = setTimeout(() => saveProfile({ unique: { name: el.value } }, { rerender: false }), 450);
+    const title = document.querySelector('[data-badge-name]');
+    if (title) title.textContent = el.value || 'Insígnia única';
+    saveProfileSoon({ unique: { ...cfg.profile.unique, name: el.value } });
   }
 });
 
 document.addEventListener('change', async (e) => {
   const el = e.target;
   if (!el.dataset) return;
+  if (el.dataset.profile === 'favoriteGameId' || el.dataset.ucolor || el.dataset.pcolor) await flushProfile();
   if (el.dataset.profile === 'favoriteGameId') {
     const p = await call(() => api.setProfile({ favoriteGameId: el.value }));
     if (p) { cfg.profile = p; rerenderPage(); sfx('favorite'); }
@@ -498,11 +608,15 @@ document.addEventListener('keydown', (e) => {
 
 async function onAccountChanged(s) {
   const wasLocked = state.accounts.needsLogin;
+  activeBadge = null;
+  clearTimeout(profileTimer);
+  pendingProfile = {};
+  resetDiscovery();
   state.accounts = { ...state.accounts, ...s };
   await loadProfile();
   syncAuth();
   if (state.section === 'settings') rerenderPage();
-  else if (state.section === 'discover') { disc.data = null; render(); }
+  else if (state.section === 'discover' && !s.needsLogin) render();
   else renderSidebar();
   if (wasLocked && !s.needsLogin) showWhatsNew(false);
 }

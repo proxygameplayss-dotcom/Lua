@@ -38,6 +38,8 @@ contextBridge.exposeInMainWorld('lua', {
   changeUsername: (u) => ipcRenderer.invoke('account:username', u),
   setPassword: (opts) => ipcRenderer.invoke('account:password', opts),
   deleteAccount: (password) => ipcRenderer.invoke('account:delete', password),
+  chat: (text, mode) => ipcRenderer.invoke('discover:chat', text, mode),
+  clearChat: () => ipcRenderer.invoke('discover:clear'),
   getDiscover: (opts) => ipcRenderer.invoke('discover:get', opts),
   setDiscoverGenres: (list) => ipcRenderer.invoke('discover:genres', list),
   discoverFeedback: (key, v) => ipcRenderer.invoke('discover:feedback', key, v),

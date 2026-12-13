@@ -15,7 +15,7 @@ const DI = {
   wifi: '<svg viewBox="0 0 24 24"><path d="M12 18.5a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3ZM2 8.8a14.5 14.5 0 0 1 20 0l-1.4 1.5a12.5 12.5 0 0 0-17.2 0L2 8.8Zm3.5 3.5a9.5 9.5 0 0 1 13 0l-1.4 1.4a7.5 7.5 0 0 0-10.2 0l-1.4-1.4Zm3.5 3.5a4.5 4.5 0 0 1 6 0l-1.4 1.4a2.5 2.5 0 0 0-3.2 0L9 15.8Z"/></svg>',
 };
 
-const disc = { data: null, loading: false, refreshing: false, genreTimer: null };
+const disc = { generation: 0, data: null, loading: false, refreshing: false, genreTimer: null };
 
 function renderDiscover(view) {
   if (!disc.data && !disc.loading) loadDiscover({});
@@ -32,10 +32,12 @@ function rerenderDiscover() {
 }
 
 async function loadDiscover({ force = false, reshuffle = false } = {}) {
+  const generation = ++disc.generation;
   disc.loading = true;
   disc.refreshing = force || reshuffle;
   rerenderDiscover();
   const d = await call(() => api.getDiscover({ force, reshuffle }));
+  if (generation !== disc.generation) return;
   disc.loading = false;
   disc.refreshing = false;
   if (d) disc.data = d;
@@ -111,8 +113,8 @@ function discoverHtml() {
   const taste = d && d.tasteTop && d.tasteTop.length ? `<div class="ai-taste">Seu gosto agora: ${d.tasteTop.map((t) => `<span class="pill accent">${esc(t)}</span>`).join('')}</div>` : '';
   const ai = `<div class="ai-card"><div class="ai-ic">${DI.brain}</div><div class="grow">
       <b>Sugestões da Lua</b>
-      <span>Uma IA leve que roda no seu computador: aprende com ${known ? `${known} ${known === 1 ? 'jogo' : 'jogos'} da sua biblioteca` : 'a sua biblioteca'} (mais peso para os que você mais joga e favorita), com os gêneros que você escolher e com cada "Curti" e "Não curti". "Atualizar sugestões" busca as lojas de novo e traz outra seleção.</span>
-      ${taste}</div></div>
+      <span>Aprendo com ${known ? `${known} ${known === 1 ? 'jogo' : 'jogos'} da sua biblioteca` : 'a sua biblioteca'}, seus favoritos, gêneros e curtidas. Posso buscar títulos e sugerir jogos parecidos.</span>
+      ${taste}</div><button class="btn primary" data-chat="open">Conversar com a Lua</button></div>
     <div class="panel g-panel"><h3><span class="grow">Gêneros que você curte</span>${chosen.size ? `<button class="link-btn" data-genre-clear style="text-transform:none;letter-spacing:0">Limpar</button>` : ''}</h3>
       <div class="g-chips">${genres || '<span class="note" style="padding:0">Carregando gêneros…</span>'}</div>
       <div class="note">${chosen.size ? 'Os gêneros escolhidos pesam mais nas sugestões e ganham uma seção só deles.' : 'Escolha um ou mais gêneros para receber jogos desses estilos.'}</div></div>`;
@@ -139,7 +141,91 @@ function discoverHtml() {
   return html;
 }
 
+let chatState = { history: [], busy: false, mode: 'chat' };
+
+function resetDiscovery() {
+  clearTimeout(disc.genreTimer);
+  disc.generation++;
+  disc.data = null;
+  disc.loading = disc.refreshing = false;
+  chatState = { history: [], busy: false, mode: 'chat' };
+  if ($('#modal .lua-chat')) { closeModal(); $('#modal').replaceChildren(); }
+}
+
+function openChat() {
+  openModal(`<header><h2 id="chatTitle">${DI.brain} Conversar com a Lua</h2>
+      <button class="link-btn" data-chat="clear">Limpar conversa</button>
+      <button class="btn small ghost" data-close-modal>Fechar</button></header>
+    <div class="chat-log" role="log" aria-live="polite"></div>
+    <div class="chat-prompts"></div>
+    <form id="chatForm">
+      <select aria-label="Modo de busca" id="chatMode"><option value="chat">Conversa</option><option value="title">Título</option></select>
+      <input id="chatText" aria-label="Mensagem para a Lua" autocomplete="off" required />
+      <button class="btn primary" type="submit">Enviar</button>
+    </form>
+    <small>Conversa local sobre jogos. A Lua consulta as lojas com filtros e títulos de busca. O histórico é apagado ao trocar de conta ou fechar o app.</small>`, 'lua-chat');
+  const card = $('#modal .lua-chat');
+  card.setAttribute('role', 'dialog');
+  card.setAttribute('aria-labelledby', 'chatTitle');
+  const input = $('#chatText');
+  const mode = $('#chatMode');
+  mode.value = chatState.mode;
+  function syncMode() {
+    chatState.mode = mode.value;
+    input.maxLength = mode.value === 'title' ? 80 : 160;
+    input.placeholder = mode.value === 'title' ? 'Nome do jogo na Steam ou GOG' : 'Peça uma sugestão ou digite “Buscar Hades”…';
+  }
+  syncMode();
+  mode.onchange = () => { syncMode(); input.focus(); };
+  $('#chatForm').onsubmit = (e) => {
+    e.preventDefault();
+    if (!chatState.busy && input.value.trim()) {
+      sendChat(input.value.trim(), mode.value);
+      input.value = '';
+    }
+  };
+  renderChat(true);
+}
+
+function renderChat(scroll = false) {
+  const log = $('#modal:not([hidden]) .chat-log');
+  if (!log) return;
+  const { history, busy } = chatState;
+  const y = log.scrollTop;
+  log.innerHTML = `<p class="reply">Oi! O que você quer jogar hoje? Posso combinar gênero e preço, buscar um título ou sugerir algo parecido com um jogo que você gosta.</p>` +
+    history.map((turn) => `<p class="question">${esc(turn.question)}</p>
+      <p class="reply">${esc(turn.text)}</p>
+      ${turn.items.length ? `<div class="d-grid">${turn.items.map((item) => dCard(item)).join('')}</div>` : ''}`).join('');
+  const prompts = history.length ? ['Mais opções', 'Só grátis', 'Por quê?', 'O que jogar?'] : ['RPG cooperativo', 'Terror até R$ 50', 'Tipo Stardew Valley', 'Buscar Hades'];
+  $('.chat-prompts').innerHTML = prompts.map((p) => `<button class="g-chip" data-ask="${esc(p)}" ${busy ? 'disabled' : ''}>${esc(p)}</button>`).join('');
+  $('#chatForm button').disabled = busy;
+  log.scrollTop = scroll ? log.scrollHeight : y;
+}
+
+async function sendChat(question, mode) {
+  if (chatState.busy) return;
+  const session = chatState;
+  const turn = { question, text: 'Consultando…', items: [] };
+  session.history.push(turn);
+  if (session.history.length > 12) session.history.shift();
+  session.busy = true;
+  renderChat(true);
+  $('#chatText')?.focus();
+  const answer = await call(() => api.chat(question, mode));
+  if (session !== chatState) return;
+  session.busy = false;
+  turn.text = answer?.text || 'Não consegui completar a consulta. Tente de novo.';
+  turn.items = answer?.items || [];
+  renderChat();
+  const questions = document.querySelectorAll('#modal:not([hidden]) .chat-log .question');
+  questions[questions.length - 1]?.scrollIntoView({ block: 'start' });
+}
+
 function findDiscoverItem(key) {
+  for (const turn of chatState.history) {
+    const item = turn.items.find((x) => x.key === key);
+    if (item) return item;
+  }
   const d = disc.data;
   if (!d) return null;
   const lists = [d.forYou || [], ...(d.byGenre || []).map((g) => g.items), ...(d.sections || []).map((s) => s.items)];
@@ -148,6 +234,8 @@ function findDiscoverItem(key) {
 }
 
 function eachDiscoverList(fn) {
+  for (const turn of chatState.history) turn.items = fn(turn.items);
+  renderChat();
   const d = disc.data;
   if (!d) return;
   d.forYou = fn(d.forYou || []);
@@ -157,6 +245,14 @@ function eachDiscoverList(fn) {
 
 /** Cliques do Descobrir. Devolve true se tratou. */
 async function discoverClick(t) {
+  if (t.dataset.chat === 'open') { openChat(); return true; }
+  if (t.dataset.chat === 'clear') {
+    chatState = { history: [], busy: false, mode: 'chat' };
+    await call(() => api.clearChat());
+    if ($('#modal:not([hidden]) .lua-chat')) openChat();
+    return true;
+  }
+  if (t.dataset.ask) { await sendChat(t.dataset.ask, 'chat'); return true; }
   if (t.dataset.drefresh !== undefined) { sfx('scan'); await loadDiscover({ force: true, reshuffle: true }); return true; }
   if (t.dataset.dlike) {
     const it = findDiscoverItem(t.dataset.dlike);

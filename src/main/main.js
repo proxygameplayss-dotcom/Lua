@@ -444,7 +444,7 @@ if (!app.requestSingleInstanceLock()) {
       rarities: RARITIES,
       ...store.accountState(),
     });
-    const changedAccount = () => { send('account:changed', store.accountState()); broadcastLibrary(); };
+    const changedAccount = () => { discover.clearChat(); send('account:changed', store.accountState()); broadcastLibrary(); };
 
     ipcMain.handle('account:state', () => store.accountState());
     ipcMain.handle('account:create', (_e, input) => {
@@ -510,6 +510,8 @@ if (!app.requestSingleInstanceLock()) {
     });
 
     /* ---------- descobrir ---------- */
+    ipcMain.handle('discover:chat', (_e, text, mode) => discover.chat(text, mode));
+    ipcMain.handle('discover:clear', () => discover.clearChat());
     ipcMain.handle('discover:get', (_e, opts) => discover.get(opts || {}));
     ipcMain.handle('discover:genres', (_e, list) => discover.setGenres(list));
     ipcMain.handle('discover:feedback', (_e, key, v) => discover.setFeedback(key, v));

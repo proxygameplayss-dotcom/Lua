@@ -3,6 +3,22 @@
 Todas as mudanças relevantes da Lua ficam registradas aqui.
 O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e as versões seguem o [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [0.7.0] - 2026-12-13
+
+### Novidades
+- **Conversar com a Lua** em Descobrir. Peça “RPG cooperativo”, refine com “só grátis” ou “até R$ 50” e pergunte “por quê?”. Para encontrar um jogo na Steam e na GOG, use o modo **Título**. Para sugestões parecidas, experimente “tipo Stardew Valley”.
+- **Galeria de insígnias** com 18 ilustrações novas e uma insígnia personalizável. Selecione uma peça para ver a arte ampliada, a raridade e o progresso. Escolha até três para o perfil.
+
+### Melhorias
+- **Perfil em um só cartão** com o banner ao fundo, foto, nome, @usuário e insígnias. A frase fica ao lado do jogo favorito. Imagens, GIFs e molduras continuam disponíveis.
+- **Computador** reúne os dispositivos de armazenamento, o espaço por unidade, as lojas e os atalhos para os jogos. Removemos a aba duplicada.
+- **Diagnóstico** em Configurações > Geral. O botão **Iniciar varredura** abre uma janela com o resultado, a opção de repetir e o botão **Copiar tudo**.
+- O recomendador local considera também o jogo favorito do perfil. A conversa usa filtros e títulos nas consultas às lojas e fica na memória até limpar, trocar de conta ou encerrar o app.
+
+### Correções
+- Corrigimos a consulta que deixava o catálogo da GOG vazio para o Brasil. Os preços continuam em reais.
+- Edições rápidas no nome e na frase do perfil são salvas juntas.
+
 ## [0.6.0] - 2026-12-13
 
 ### Novidades

@@ -17,6 +17,17 @@
  */
 const { normalizeTitle, bestMatch, fetchJson, searchQuery, wikipediaCover } = require('./covers');
 
+const { interpret, matches } = require('./conversation');
+
+function publicItem(c, owned, fb) {
+  return {
+    key: c.key, store: c.store, title: c.title, images: c.images || [], genres: (c.genres || []).map((g) => GENRE_NAME[g]).filter(Boolean).slice(0, 3),
+    price: c.price || '', discount: c.discount || 0, free: Boolean(c.free), freeNow: Boolean(c.freeNow), freeFrom: c.freeFrom || null, freeUntil: c.freeUntil || null,
+    owned: owned.has(normalizeTitle(c.title)) || Boolean(c.appid && owned.has(`app:${c.appid}`)),
+    liked: Boolean(fb[c.key] && fb[c.key].v === 'like'), reason: c.reason || '', match: c.match == null ? null : c.match,
+  };
+}
+
 const GENRES = [
   { id: 'acao', name: 'Ação', tag: 19, gog: ['action'] },
   { id: 'aventura', name: 'Aventura', tag: 21, gog: ['adventure'] },
@@ -254,6 +265,7 @@ function reasonFor(item, taste) {
   if (best && taste.because[best] && (taste.libVec[best] || 0) >= 0.3) return `Porque você joga ${taste.because[best].title}`;
   if (best && taste.chosen.includes(best)) return `Para quem curte ${GENRE_NAME[best]}`;
   if (item.store === 'epic' && item.freeNow) return 'Grátis por tempo limitado';
+  if (item.store === 'battlenet') return 'Catálogo da Battle.net';
   return `Em alta na ${STORE_NAMES[item.store] || 'loja'}`;
 }
 
@@ -331,6 +343,8 @@ async function mapLimit(list, n, fn) {
  */
 function createDiscover({ fetchFn, store }) {
   const urls = new Map();
+  const chatItems = new Map();
+  let dialog = null;
   const getJson = (url, headers) => {
     const f = (u, o) => fetchFn(u, { ...o, headers: { ...(o && o.headers), ...(headers || {}) } });
     return fetchJson(f, url, 15000);
@@ -396,7 +410,7 @@ function createDiscover({ fetchFn, store }) {
       run('steam:top', 'steam', async () => parseSteamSearch(await getJson(steamSearchUrl({ filter: 'topsellers' }), STEAM_HEADERS), { list: 'top' })),
       run('steam:new', 'steam', async () => parseSteamSearch(await getJson(steamSearchUrl({ filter: 'popularnew', count: 20 }), STEAM_HEADERS), { list: 'new' })),
       ...tags.map((g) => run(`steam:tag:${g.id}`, 'steam', async () => parseSteamSearch(await getJson(steamSearchUrl({ filter: 'topsellers', tag: g.tag, count: 20 }), STEAM_HEADERS), { list: g.id }))),
-      run('gog', 'gog', async () => parseGogCatalog(await getJson('https://catalog.gog.com/v1/catalog?limit=40&order=desc:trending&productType=in:game,pack&page=1&countryCode=BR&locale=pt-BR&currencyCode=BRL'))),
+      run('gog', 'gog', async () => parseGogCatalog(await getJson('https://catalog.gog.com/v1/catalog?limit=40&order=desc:trending&productType=in:game,pack&page=1&countryCode=BR&locale=en-US&currencyCode=BRL'))),
       run('epic', 'epic', async () => parseEpicFree(await getJson('https://store-site-backend-static-ipv4.ak.epicgames.com/freeGamesPromotions?locale=pt-BR&country=BR&allowCountries=BR'))),
     ]);
     // tira do cache os gêneros que não estão mais escolhidos
@@ -445,7 +459,8 @@ function createDiscover({ fetchFn, store }) {
       if (id) await appInfo(id, budget);
     });
     const info = store.data.appInfo || {};
-    const library = ranked.map(({ g, p, u }, i) => ({ title: g.title, genres: (info[libIds[i]] || {}).genres || [], minutes: p.minutes, favorite: Boolean(u.favorite), lastPlayed: p.lastPlayed }));
+    const favoriteId = store.profile?.().favoriteGameId;
+    const library = ranked.map(({ g, p, u }, i) => ({ title: g.title, genres: (info[libIds[i]] || {}).genres || [], minutes: p.minutes, favorite: Boolean(u.favorite) || g.id === favoriteId, lastPlayed: p.lastPlayed }));
     const taste = buildTaste(library, prefs);
 
     const owned = new Set(games.map((g) => normalizeTitle(g.title)));
@@ -497,12 +512,7 @@ function createDiscover({ fetchFn, store }) {
     store.save();
 
     const fb = prefs.feedback || {};
-    const pub = (c, extra = {}) => ({
-      key: c.key, store: c.store, title: c.title, images: c.images || [], genres: (c.genres || []).map((g) => GENRE_NAME[g]).filter(Boolean).slice(0, 3),
-      price: c.price || '', discount: c.discount || 0, free: Boolean(c.free), freeNow: Boolean(c.freeNow), freeFrom: c.freeFrom || null, freeUntil: c.freeUntil || null,
-      owned: owned.has(normalizeTitle(c.title)) || Boolean(c.appid && owned.has(`app:${c.appid}`)),
-      liked: Boolean(fb[c.key] && fb[c.key].v === 'like'), reason: c.reason || '', match: c.match == null ? null : c.match, ...extra,
-    });
+    const pub = (c) => publicItem(c, owned, fb);
     const visible = (list) => list.filter((c) => !(fb[c.key] && fb[c.key].v === 'dislike'));
     const tasteTop = Object.entries(taste.vec).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([k]) => GENRE_NAME[k]);
     return {
@@ -540,7 +550,7 @@ function createDiscover({ fetchFn, store }) {
     const prefs = allPrefs[k] || (allPrefs[k] = { genres: [], feedback: {}, seen: {}, seed: 1 });
     const cache = store.data.discoverCache || {};
     const all = [...Object.values(cache).flatMap((c) => (c && c.items) || []), ...battlenetItems()];
-    const item = all.find((c) => c.key === key);
+    const item = chatItems.get(key) || all.find((c) => c.key === key);
     if (v === 'like' || v === 'dislike') prefs.feedback[key] = { v, genres: item ? item.genres : [], at: Date.now() };
     else delete prefs.feedback[key];
     store.save();
@@ -549,11 +559,105 @@ function createDiscover({ fetchFn, store }) {
 
   /** Endereço da loja de um item mostrado (a interface só manda a chave). */
   function urlFor(key) {
-    const u = urls.get(key) || ((battlenetItems().find((b) => b.key === key) || {}).url);
+    const u = chatItems.get(key)?.url || urls.get(key) || ((battlenetItems().find((b) => b.key === key) || {}).url);
     return httpsOnly(u) || null;
   }
 
-  return { get, setGenres, setFeedback, urlFor };
+  function clearChat() {
+    dialog = null;
+    chatItems.clear();
+  }
+
+  // Apenas a consulta em andamento pode alterar o histórico da sessão.
+  async function chat(input, mode) {
+    const session = store.data.session || '_';
+    if (!dialog || dialog.session !== session) {
+      clearChat();
+      dialog = { session, last: [], shown: new Set() };
+    }
+    const turn = dialog;
+    const valid = () => turn === dialog && (store.data.session || '_') === session;
+    const respond = (text, items = []) => ({ text, items });
+    const title = typeof input === 'string' ? input.trim().slice(0, 80) : '';
+    if (mode === 'title' && !normalizeTitle(title)) return respond('Digite o nome do jogo.');
+    const q = mode === 'title' && title ? { title } : interpret(input, GENRES, turn.query);
+    if (q.reply) return respond(q.reply);
+    if (q.explain) {
+      if (!turn.last.length) return respond('Uso os gêneros que você escolheu, seus favoritos, horas de jogo e curtidas. Peça uma sugestão e posso explicar a seleção.');
+      return respond(turn.last.map((c) => `${c.title} — ${[c.reason, ...c.genres].filter(Boolean).join(' · ') || STORE_NAMES[c.store]}`).join('\n'));
+    }
+
+    const prefs = store.data.discoverPrefs?.[session] || {};
+    const feedback = prefs.feedback || {};
+    const owned = new Set();
+    const favoriteId = store.profile?.().favoriteGameId;
+    const library = Object.values(store.data.games || {}).map((g) => {
+      const id = libraryAppId(g) || store.data.titleApp?.[normalizeTitle(g.title)]?.appid;
+      owned.add(normalizeTitle(g.title));
+      if (id) owned.add(`app:${id}`);
+      const p = store.playInfo(g);
+      return { title: g.title, genres: store.data.appInfo?.[id]?.genres || [], minutes: p.minutes,
+        favorite: Boolean(store.data.user?.[g.id]?.favorite) || g.id === favoriteId, lastPlayed: p.lastPlayed };
+    });
+    const cached = Object.values(store.data.discoverCache || {}).flatMap((c) => c?.items || []);
+    const pool = [...cached, ...battlenetItems(store.data.discoverArt)];
+    let offline = false;
+    const lookup = async (url, parse, headers) => {
+      try { return parse(await getJson(url, headers)); }
+      catch { offline = true; return []; }
+    };
+    const steam = (term, tags = [], reference = false) => {
+      const url = new URL(steamSearchUrl({ filter: '', count: 48 }));
+      if (term) url.searchParams.set('term', term);
+      if (tags.length) url.searchParams.set('tags', tags.map((x) => GENRES.find((g) => g.id === x).tag).join(','));
+      if (q.free && !reference) url.searchParams.set('maxprice', 'free');
+      if (q.sale && !reference) url.searchParams.set('specials', '1');
+      return lookup(url.href, parseSteamSearch, STEAM_HEADERS);
+    };
+    if (q.similar && !q.related) {
+      const title = normalizeTitle(q.similar);
+      const refs = [...await steam(q.similar, [], true), ...pool, ...library];
+      if (!valid()) return respond('');
+      const ref = refs.find((x) => normalizeTitle(x.title) === title && x.genres.length);
+      if (!ref) return respond('Não identifiquei os gêneros desse título. Tente o nome completo ou me diga o estilo que procura.');
+      q.related = ref.genres.slice(0, 4);
+    }
+    const tags = q.genres?.length ? q.genres : (q.related || []).slice(0, 1);
+    const [steamHits, gogHits] = await Promise.all([
+      !q.store || q.store === 'steam' ? steam(q.title, tags) : [],
+      q.title && (!q.store || q.store === 'gog') ? lookup(`https://catalog.gog.com/v1/catalog?limit=20&productType=in:game,pack&page=1&countryCode=BR&locale=en-US&currencyCode=BRL&query=${encodeURIComponent(q.title)}`, parseGogCatalog) : [],
+    ]);
+    if (!valid()) return respond('');
+    if (!q.more) turn.shown.clear();
+    turn.query = q;
+    const unique = new Map();
+    for (const c of [...steamHits, ...gogHits, ...pool]) {
+      if (!unique.has(c.key) && matches(c, q) && !turn.shown.has(normalizeTitle(c.title))) unique.set(c.key, c);
+    }
+    const list = [...unique.values()];
+    const taste = buildTaste(library, prefs);
+    for (const g of q.related || []) taste.vec[g] = (taste.vec[g] || 0) + 2;
+    const exact = (c) => Number(normalizeTitle(c.title) === normalizeTitle(q.title));
+    const picks = q.title ? list.sort((a, b) => exact(b) - exact(a)).slice(0, 6)
+      : recommend(list, taste, { owned, feedback, limit: 6, seed: prefs.seed, seen: prefs.seen });
+    for (const c of picks) {
+      if (q.similar) c.reason = `Como ${q.similar} · ${GENRE_NAME[q.related[0]]}`;
+      turn.shown.add(normalizeTitle(c.title));
+      chatItems.set(c.key, c);
+    }
+    // Limite proporcional às doze respostas visíveis.
+    while (chatItems.size > 120) chatItems.delete(chatItems.keys().next().value);
+    const items = picks.map((c) => publicItem(c, owned, feedback));
+    turn.last = items;
+    const filters = [q.title, q.similar && `parecidos com ${q.similar}`, ...(q.genres || []).map((g) => GENRE_NAME[g]),
+      STORE_NAMES[q.store], q.free && 'grátis', q.sale && 'em oferta', q.max != null && `até R$ ${q.max}`].filter(Boolean);
+    const detail = filters.length ? ` · ${filters.join(' · ')}` : '';
+    const notice = offline ? ' Uma loja não respondeu. Incluí os resultados disponíveis localmente.' : '';
+    if (!items.length) return respond(`Não encontrei ${q.more ? 'mais ' : ''}jogos com esses critérios${detail}. Tente outro título ou uma busca mais ampla.${notice}`);
+    return respond(`${q.title ? 'Resultados' : q.more ? 'Outras opções' : 'Minha seleção'}${detail}.${notice}`, items);
+  }
+
+  return { get, setGenres, setFeedback, urlFor, chat, clearChat };
 }
 
 module.exports = {

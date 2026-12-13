@@ -33,6 +33,7 @@ Baixe a versão mais recente na página de **[Releases](https://github.com/proxy
 
 - **Biblioteca unificada**: todos os jogos instalados, de todas as lojas, com busca (Ctrl+K), ordenação, favoritos e jogos ocultos, em 7 modos de exibição: Pôsteres, Banners, Coluna, Detalhes, Lista, Prateleiras e Mosaico.
 - **Descobrir**: jogos em alta na Steam e na GOG, os grátis da Epic Games e o catálogo da Battle.net, com sugestões de uma IA leve que roda no seu computador e aprende com a sua biblioteca, com os gêneros que você escolhe e com o que você curte.
+- **Conversar com a Lua** em Descobrir. Peça “RPG cooperativo”, “só grátis”, “mais opções”, “por quê?” ou “tipo Stardew Valley”. Use **Título** para pesquisar na Steam e na GOG. A conversa é voltada a jogos e usa o recomendador local, sem chave de API.
 - **Contas**: cada pessoa com o seu perfil, @usuário e senha, insígnias (comuns, raras, épicas, lendárias e a única, personalizável), banner e foto que aceitam GIF.
 - **Dispositivos de armazenamento**: identifica SSD NVMe, SSD, HD, HDs externos, pendrives e unidades de rede, mostrando quanto espaço os jogos ocupam em cada um.
 - **Varredura profunda**: encontra bibliotecas da Steam e pastas do Xbox em qualquer unidade, inclusive em HDs externos que a loja não conhece.
@@ -48,10 +49,6 @@ Baixe a versão mais recente na página de **[Releases](https://github.com/proxy
 - **Atualizações automáticas** com janela de novidades a cada nova versão.
 
 ![Descobrir](docs/descobrir.png)
-
-![Perfil](docs/perfil.png)
-
-![Dispositivos](docs/dispositivos.png)
 
 ![Personalização](docs/personalizacao.png)
 
@@ -70,9 +67,9 @@ Baixe a versão mais recente na página de **[Releases](https://github.com/proxy
 
 **Descobrir:** usa as listas públicas de cada loja: a busca da Steam (mais vendidos, lançamentos em alta e mais vendidos por gênero), o catálogo da GOG ordenado por tendência e as promoções grátis da Epic Games. A Battle.net não divulga uma lista de populares, então aparece o catálogo dela. Os gêneros dos seus jogos vêm da página de cada jogo na Steam.
 
-Se algum jogo não aparecer, abra **Configurações > Geral > Diagnóstico da varredura**, clique em **Copiar diagnóstico** e envie junto com o relato.
+Se algum jogo não aparecer, abra **Configurações > Geral**, clique em **Iniciar varredura** e aguarde o diagnóstico. Use **Copiar tudo** para obter o relatório. Revise os caminhos locais antes de compartilhar.
 
-Tudo é lido localmente. A Lua não pede login em nenhuma loja e não envia seus dados para lugar nenhum; a internet é usada apenas para baixar capas, trailers (só com "Fundos animados em vídeo" ligado), as listas da tela Descobrir e verificar atualizações. As sugestões do Descobrir são calculadas no seu computador e as contas ficam só nele.
+A Lua não pede login nas lojas. As contas e as preferências ficam no computador. O app usa a internet para capas, trailers, metadados de jogos, vitrines, buscas e atualizações. A conversa interpreta pedidos localmente e consulta as lojas com os filtros e títulos pesquisados. O histórico fica na memória até você limpar a conversa, trocar de conta ou encerrar o app.
 
 As fontes incluídas são livres (SIL Open Font License, veja `src/renderer/fonts/LICENSES.txt`).
 
