@@ -76,3 +76,43 @@ body.gaming .frame-art * { animation-play-state:paused; }
 .unique-ed .ue-opts { row-gap:8px; }
 .unique-ed .ue-color { font-size:12px; }
 @media(max-width:1250px) { .frame-tier .ct b { font-size:12px; } }
+
+/* Selene */
+.lua-chat .chat-log { min-height:0; padding:0 8px; scrollbar-gutter:stable both-edges; }
+.lua-chat .chat-log:has(.selene-start) { background:radial-gradient(ellipse at center 34%,var(--accent-soft),transparent 56%); }
+.selene-start { min-height:100%; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; color:var(--muted); padding:22px 0; font-size:14px; }
+.selene-start h3 { margin:18px 0 6px; color:var(--text); font-weight:700; font-size:clamp(22px,3vh,32px); }
+.selene-orbit { position:relative; height:96px; width:96px; display:grid; place-items:center; }
+.selene-orbit .selene-face { transform:scale(2.15); }
+.selene-orbit .selene-face::before { background:var(--bg-2); }
+.selene-orbit i,.selene-orbit::before { position:absolute; inset:0; border:1px solid var(--accent-line); border-radius:50%; }
+.selene-orbit::before { content:''; inset:19% -44%; transform:rotate(-19deg); }
+.selene-orbit i::after { position:absolute; content:''; background:var(--accent); height:7px; width:7px; border-radius:50%; left:12%; top:11%; box-shadow:0 0 15px var(--accent); }
+@media(prefers-reduced-motion:no-preference) { .selene-orbit i { animation:si-spin 23s linear infinite; } }
+.selene-skills { margin-top:28px; width:min(600px,100%); display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+.selene-skills button { display:flex; align-items:center; text-align:left; gap:15px; padding:18px; border:1px solid var(--line-2); border-radius:18px; color:var(--text); background:var(--glass); cursor:pointer; }
+.selene-skills button:hover,.selene-skills button:focus-visible { border-color:var(--accent); background:var(--accent-soft); }
+.selene-skills button span { display:grid; min-width:0; gap:5px; font-size:14px; }
+.selene-skills button b,.selene-actions button { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.selene-skills button small { font-size:12px; color:var(--muted); }
+.selene-skills button svg { flex:none; color:var(--accent); width:24px; height:24px; }
+.selene-actions,.selene-engine { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+.selene-engine select { background:var(--bg-2); color:var(--text); border:1px solid var(--line-2); padding:6px 10px; border-radius:12px; max-width:250px; }
+.selene-engine small { color:var(--muted); }
+.selene-actions { margin:0 0 12px 42px; }
+.selene-actions button { max-width:100%; }
+.selene-answer { display:flex; align-items:flex-start; gap:12px; }
+.selene-answer .selene-face { transform:scale(.76); margin-top:8px; }
+.selene-answer p.reply { margin:0 0 12px; font-size:14px; }
+.selene-report { white-space:pre-wrap; overflow-wrap:anywhere; padding:16px; user-select:text; border:1px solid var(--line); border-radius:12px; line-height:1.45; font:inherit; background:var(--glass); }
+.lua-chat #chatText { min-width:0; }
+.toast.error .link-btn { flex:none; max-width:100px; }
+@media(max-height:760px) {
+  .modal-card.lua-chat { padding:15px 20px; gap:9px; }
+  .selene-start { padding:10px 0; }
+  .selene-orbit { height:60px; width:60px; }
+  .selene-orbit .selene-face { transform:scale(1.3); }
+  .selene-start h3 { margin-top:8px; }
+  .selene-skills { margin-top:15px; }
+  .selene-skills button { padding:12px 14px; }
+}

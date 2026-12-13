@@ -1,7 +1,7 @@
 {
   "name": "lua",
   "productName": "Lua",
-  "version": "0.9.0",
+  "version": "1.0.0",
   "description": "Lua. Sua biblioteca local de jogos da Steam, Epic Games, GOG, Battle.net, Xbox e visual novels Ren’Py.",
   "main": "src/main/main.js",
   "author": "proxygameplayss-dotcom",

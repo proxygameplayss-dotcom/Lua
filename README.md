@@ -37,7 +37,7 @@ Baixe a versão mais recente na página de **[Releases](https://github.com/proxy
 - **Adicionar jogo manualmente**: qualquer executável (.exe) vira um jogo da biblioteca, com nome e argumentos.
 - **Jogando agora**: a Lua percebe o jogo aberto (até fora dela) e mostra em cima do seu perfil, com o tempo de sessão.
 - **Descobrir**: jogos em alta na Steam e na GOG, os grátis da Epic Games e o catálogo da Battle.net, com sugestões de uma IA leve que roda no seu computador e aprende com a sua biblioteca, com os gêneros que você escolhe e com o que você curte.
-- **Selene** fica na barra lateral e em Descobrir. Ela usa regras de conversa e o recomendador local. Peça “meu mais jogado”, “escolha da minha biblioteca”, “RPG cooperativo” ou “buscar Hades”. As pesquisas nas lojas precisam de internet.
+- **Selene** abre com F1, pela barra lateral ou na página do jogo. Peça “verificar problemas”, “relatar erro”, “modo leve”, “buscar Hades” ou “conte uma história”. Veja [como usar a assistente e sua API local](docs/selene.md).
 - **Molduras e insígnias** ficam em Configurações → Perfil. Confira as metas nas quatro raridades de molduras e personalize a insígnia única com formas, ícones, texturas, adornos e cores.
 - **Medir agora** em Configurações → Desempenho mostra CPU e memória dos processos do app. Repita para comparar com a leitura anterior. A soma da memória pode incluir páginas compartilhadas.
 - **A abertura** acompanha o tema escolhido. Clique ou use Esc para pular. Desativar animações também desativa a abertura.

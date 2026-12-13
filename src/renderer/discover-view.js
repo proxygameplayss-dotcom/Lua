@@ -141,88 +141,13 @@ function discoverHtml() {
   return html;
 }
 
-let chatState = { history: [], busy: false, mode: 'chat' };
-
 function resetDiscovery() {
   clearTimeout(disc.genreTimer);
   disc.generation++;
   disc.data = null;
   disc.loading = disc.refreshing = false;
-  chatState = { history: [], busy: false, mode: 'chat' };
+  chatState = newChat();
   if ($('#modal .lua-chat')) { closeModal(); $('#modal').replaceChildren(); }
-}
-
-function openChat() {
-  openModal(`<header><h2 id="chatTitle"><span class="selene-face"></span> Selene</h2>
-      <button class="link-btn" data-chat="clear">Limpar conversa</button>
-      <button class="btn small ghost" data-close-modal>Fechar</button></header>
-    <div class="chat-log" role="log" aria-live="polite"></div>
-    <div class="chat-prompts"></div>
-    <form id="chatForm">
-      <select aria-label="Modo de busca" id="chatMode"><option value="chat">Conversa</option><option value="title">Título</option></select>
-      <input id="chatText" aria-label="Mensagem para Selene" autocomplete="off" required />
-      <button class="btn primary" type="submit">Enviar</button>
-    </form>
-    <small>Conversa local sobre jogos. A Lua consulta as lojas com filtros e títulos de busca. O histórico é apagado ao trocar de conta ou fechar o app.</small>`, 'lua-chat');
-  const card = $('#modal .lua-chat');
-  card.setAttribute('role', 'dialog');
-  card.setAttribute('aria-labelledby', 'chatTitle');
-  const input = $('#chatText');
-  const mode = $('#chatMode');
-  mode.value = chatState.mode;
-  function syncMode() {
-    chatState.mode = mode.value;
-    input.maxLength = mode.value === 'title' ? 80 : 160;
-    input.placeholder = mode.value === 'title' ? 'Nome do jogo na Steam ou GOG' : 'Peça uma sugestão ou digite “Buscar Hades”…';
-  }
-  syncMode();
-  mode.onchange = () => { syncMode(); input.focus(); };
-  $('#chatForm').onsubmit = (e) => {
-    e.preventDefault();
-    if (!chatState.busy && input.value.trim()) {
-      sendChat(input.value.trim(), mode.value);
-      input.value = '';
-    }
-  };
-  renderChat(true);
-}
-
-function renderChat(scroll = false) {
-  const log = $('#modal:not([hidden]) .chat-log');
-  if (!log) return;
-  const { history, busy } = chatState;
-  const y = log.scrollTop;
-  log.innerHTML = `<p class="reply">Sou Selene, deusa da Lua. Você tem a rara honra de me consultar, mortal. Quer que eu escolha entre seus jogos ou encontre algo novo?</p>` +
-    history.map((turn) => `<p class="question">${esc(turn.question)}</p>
-      <p class="reply">${esc(turn.text)}</p>
-      ${turn.gameId ? `<button class="btn small" data-selene-game="${esc(turn.gameId)}">${ICONS.gamepad || DI.ext} Ver ${esc(turn.gameTitle)}</button>` : ''}
-      ${turn.items.length ? `<div class="d-grid">${turn.items.map((item) => dCard(item)).join('')}</div>` : ''}`).join('');
-  const prompts = history.at(-1)?.items.length ? ['Mais opções', 'Só grátis', 'Por quê?', 'O que jogar?'] :
-    ['Escolha da minha biblioteca', 'Meu mais jogado', 'Conte uma piada', 'RPG cooperativo', 'Buscar Hades'];
-  $('.chat-prompts').innerHTML = prompts.map((p) => `<button class="g-chip" data-ask="${esc(p)}" ${busy ? 'disabled' : ''}>${esc(p)}</button>`).join('');
-  $('#chatForm button').disabled = busy;
-  log.scrollTop = scroll ? log.scrollHeight : y;
-}
-
-async function sendChat(question, mode) {
-  if (chatState.busy) return;
-  const session = chatState;
-  const turn = { question, text: 'Consultando…', items: [] };
-  session.history.push(turn);
-  if (session.history.length > 12) session.history.shift();
-  session.busy = true;
-  renderChat(true);
-  $('#chatText')?.focus();
-  const answer = await call(() => api.chat(question, mode));
-  if (session !== chatState) return;
-  session.busy = false;
-  turn.text = answer?.text || 'Não consegui completar a consulta. Tente de novo.';
-  turn.items = answer?.items || [];
-  turn.gameId = answer?.gameId;
-  turn.gameTitle = answer?.gameTitle;
-  renderChat();
-  const questions = document.querySelectorAll('#modal:not([hidden]) .chat-log .question');
-  questions[questions.length - 1]?.scrollIntoView({ block: 'start' });
 }
 
 function findDiscoverItem(key) {
@@ -254,14 +179,7 @@ async function discoverClick(t) {
     openGame(t.dataset.seleneGame);
     return true;
   }
-  if (t.dataset.chat === 'open') { openChat(); return true; }
-  if (t.dataset.chat === 'clear') {
-    chatState = { history: [], busy: false, mode: 'chat' };
-    await call(() => api.clearChat());
-    if ($('#modal:not([hidden]) .lua-chat')) openChat();
-    return true;
-  }
-  if (t.dataset.ask) { await sendChat(t.dataset.ask, 'chat'); return true; }
+  if (await seleneClick(t)) return true;
   if (t.dataset.drefresh !== undefined) { sfx('scan'); await loadDiscover({ force: true, reshuffle: true }); return true; }
   if (t.dataset.dlike) {
     const it = findDiscoverItem(t.dataset.dlike);

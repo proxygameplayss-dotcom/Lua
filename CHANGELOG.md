@@ -3,6 +3,16 @@
 Todas as mudanças relevantes da Lua ficam registradas aqui.
 O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e as versões seguem o [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [1.0.0] - 2026-12-13
+
+### Selene
+- **Abra com F1** ou pelo atalho na barra lateral. A Selene também atende na página do jogo e depois da varredura.
+- **Biblioteca e lojas.** Pergunte “quais jogos ocupam mais espaço?”, “quais são meus favoritos?” ou “buscar na biblioteca Stardew”. Consulte sessões, abra um jogo, edite artes e refine sugestões das lojas sem perder o contexto.
+- **Configuração por conversa.** Experimente “tema Eclipse e fundo Aurora”, “modo leve” ou “volume da música 25%”. Confira a proposta antes de aplicar e use **Desfazer** para voltar. A Selene também ajuda com molduras, favoritos e status dos jogos.
+- **Diagnóstico.** Peça “verificar problemas” para conferir a varredura, instalações locais e falhas recentes. Use “medir uso” para comparar amostras de CPU e memória.
+- **Relatos de erro.** A Selene pergunta o que aconteceu, os passos e o resultado esperado. Revise o resumo e copie quando quiser. O app não publica o relato.
+- **Papo livre.** Peça uma história, tente uma charada ou escolha um apelido. Para conversar sobre outros assuntos, você também pode conectar um modelo do Ollama instalado no seu computador.
+
 ## [0.9.0] - 2026-12-13
 
 ### Perfil e personalização

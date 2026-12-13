@@ -558,6 +558,13 @@ function toast(message, type = 'info') {
   const el = document.createElement('div');
   el.className = `toast ${type}`;
   el.innerHTML = `${type === 'error' ? ICONS.info : ICONS.sparkle}<div>${esc(message)}</div>`;
+  if (type === 'error' && $('#auth').hidden && $('#modal').hidden) {
+    const help = document.createElement('button');
+    help.className = 'link-btn';
+    help.textContent = 'Pedir ajuda à Selene';
+    help.onclick = () => { el.remove(); if ($('#modal').hidden) openChat('Verificar problemas'); };
+    el.appendChild(help);
+  }
   $('#toasts').appendChild(el);
   setTimeout(() => { el.style.transition = 'opacity .3s'; el.style.opacity = '0'; setTimeout(() => el.remove(), 320); }, 4200);
 }
@@ -568,6 +575,10 @@ async function call(fn, okMessage) {
     if (okMessage) toast(okMessage);
     return r;
   } catch (e) {
+    const channel = /remote method '([^']+)'/.exec(e?.message || '')?.[1];
+    const category = { 'library:scan': 'scan', 'game:launch': 'launch', 'art:save': 'art', 'art:fetch': 'art',
+      'app:usage': 'usage', 'settings:set': 'settings', 'game:remeasure': 'size', 'profile:set': 'profile', 'discover:get': 'store' };
+    if (category[channel]) api.selene.record(category[channel]);
     toast(String(e && e.message ? e.message : e).replace(/^Error invoking remote method '[^']+': (Error: )?/, ''), 'error');
     return null;
   }
@@ -1089,6 +1100,12 @@ document.addEventListener('click', async (e) => {
 
 document.addEventListener('keydown', (e) => {
   if (!$('#auth').hidden) return;
+  if (e.key === 'F1') {
+    e.preventDefault();
+    if ($('#modal').hidden) openChat();
+    else $('#chatText')?.focus();
+    return;
+  }
   if (e.target.closest && e.target.closest('.card, .col-card, .tr:not(.thead), .tile-card, .tl-item, .ico-item') && e.key === 'Enter') { openDetail(e.target.closest('[data-open]').dataset.open); return; }
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); $('#search').focus(); $('#search').select(); }
   if (e.key === 'Escape') { if (!$('#viewMenu').hidden) toggleViewMenu(false); else if (!$('#modal').hidden) { if (!$('#modal [data-sticky]')) closeModal(); } else if (document.activeElement !== $('#search')) closeDetail(); }
@@ -1163,6 +1180,11 @@ function applyLibrary(lib) {
   state.library = { games: [], drives: [], stores: {}, warnings: [], ...lib };
   if (state.section === 'settings') { renderSidebar(); rerenderPage(); } else if (state.section === 'discover') renderSidebar(); else render();
 }
+
+// A Selene guarda apenas a categoria da falha nesta sessão.
+for (const kind of ['error','unhandledrejection']) window.addEventListener(kind, () => {
+  if (api.selene && !state.accounts.needsLogin) api.selene.record('interface');
+});
 
 /* ---------- início ---------- */
 (async function init() {

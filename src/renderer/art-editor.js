@@ -298,6 +298,7 @@ async function autoArt() {
     if (list.length) toast('As fontes encontradas não abriram. Tente outra imagem.', 'error');
   } catch (e) {
     if (ae.requests !== requests || requests[kind] !== active) return;
+    api.selene.record('art');
     ae.cands[kind] = { error: cleanErr(e) };
     if (ae.kind === kind) renderCands();
   }

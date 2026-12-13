@@ -405,6 +405,7 @@ async function runDiagnostics() {
   const copy = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 2h12a2 2 0 0 1 2 2v13h-2V4H8zM4 6h11a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2zm0 2v12h11V8z" fill-rule="evenodd"/></svg>';
   card.insertAdjacentHTML('beforeend', `<footer>
     <button class="btn small" data-action="diagnose">${CI.refresh} Repetir</button>
+    <button class="btn small" data-chat="open" data-question="Verificar problemas">${CI.sparkle} Analisar com Selene</button>
     ${result ? `<button class="btn primary" data-action="copy-diagnostics">${copy} Copiar tudo</button>` : ''}
   </footer>`);
 }

@@ -7,7 +7,18 @@ const on = (channel) => (cb) => {
   return () => ipcRenderer.removeListener(channel, handler);
 };
 
+const selene = {
+  version: 1,
+  chat: (text, mode, context) => ipcRenderer.invoke('selene:chat', text, mode, context),
+  decide: (token, apply) => ipcRenderer.invoke('selene:decide', token, apply),
+  models: () => ipcRenderer.invoke('selene:models'),
+  clear: () => ipcRenderer.invoke('selene:clear'),
+  record: (code) => ipcRenderer.send('selene:event', code),
+  copy: (report) => ipcRenderer.invoke('selene:copy', report),
+};
+
 contextBridge.exposeInMainWorld('lua', {
+  selene,
   measureUsage: () => ipcRenderer.invoke('app:usage'),
   getInfo: () => ipcRenderer.invoke('app:info'),
   getLibrary: () => ipcRenderer.invoke('library:get'),
@@ -54,8 +65,8 @@ contextBridge.exposeInMainWorld('lua', {
   changeUsername: (u) => ipcRenderer.invoke('account:username', u),
   setPassword: (opts) => ipcRenderer.invoke('account:password', opts),
   deleteAccount: (password) => ipcRenderer.invoke('account:delete', password),
-  chat: (text, mode) => ipcRenderer.invoke('discover:chat', text, mode),
-  clearChat: () => ipcRenderer.invoke('discover:clear'),
+  chat: selene.chat,
+  clearChat: selene.clear,
   getDiscover: (opts) => ipcRenderer.invoke('discover:get', opts),
   setDiscoverGenres: (list) => ipcRenderer.invoke('discover:genres', list),
   discoverFeedback: (key, v) => ipcRenderer.invoke('discover:feedback', key, v),

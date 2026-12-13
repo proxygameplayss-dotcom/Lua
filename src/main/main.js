@@ -2,6 +2,7 @@
 const path = require('path');
 const fs = require('fs');
 const { app, BrowserWindow, ipcMain, shell, net, nativeTheme, clipboard, screen, Tray, Menu, dialog, nativeImage } = require('electron');
+const { createSelene } = require('./selene/api');
 const { usageSampler } = require('./usage');
 const { LibraryStore } = require('./store');
 const { scanAll } = require('./scanners');
@@ -566,14 +567,15 @@ if (!app.requestSingleInstanceLock()) {
     });
 
     ipcMain.handle('settings:get', () => settings());
-    ipcMain.handle('settings:set', (_e, patch) => {
+    function writeSettings(patch) {
       const before = { ...settings() };
       const s = store.setSettings(patch || {});
       if (s.startWithWindows !== before.startWithWindows || s.closeToTray !== before.closeToTray) syncLoginItem();
       if (s.closeToTray !== before.closeToTray) syncTray();
       if (s.windowMode !== before.windowMode || s.display !== before.display) applyWindowMode(s.windowMode);
       return s;
-    });
+    }
+    ipcMain.handle('settings:set', (_e, patch) => writeSettings(patch));
     ipcMain.handle('window:setChrome', (_e, c) => {
       if (!c || !HEX.test(c.bg || '') || !HEX.test(c.symbol || '')) return false;
       store.data.chrome = { bg: c.bg, symbol: c.symbol, light: Boolean(c.light) };
@@ -609,7 +611,12 @@ if (!app.requestSingleInstanceLock()) {
       rarities: RARITIES,
       ...store.accountState(),
     });
-    const changedAccount = () => { discover.clearChat(); send('account:changed', store.accountState()); broadcastLibrary(); };
+    const selene = createSelene({
+      store, discover, version: app.getVersion(), measure: measureUsage,
+      running: () => gaming, update: () => updater.getState(), onGame: broadcastLibrary,
+      writeSettings: (patch) => send('settings:changed', writeSettings(patch)),
+    });
+    const changedAccount = () => { selene.clear(); send('account:changed', store.accountState()); broadcastLibrary(); };
 
     ipcMain.handle('account:state', () => store.accountState());
     ipcMain.handle('account:create', (_e, input) => {
@@ -675,8 +682,16 @@ if (!app.requestSingleInstanceLock()) {
     });
 
     /* ---------- descobrir ---------- */
-    ipcMain.handle('discover:chat', (_e, text, mode) => discover.chat(text, mode));
-    ipcMain.handle('discover:clear', () => discover.clearChat());
+    ipcMain.handle('selene:chat', (_e, text, mode, context) => selene.chat(text, mode, context));
+    ipcMain.handle('selene:decide', (_e, token, apply) => selene.decide(token, apply));
+    ipcMain.handle('selene:models', () => selene.models());
+    ipcMain.handle('selene:clear', () => selene.clear());
+    ipcMain.on('selene:event', (_e, code) => selene.record(code));
+    ipcMain.handle('selene:copy', (_e, report) => {
+      if (store.needsLogin() || typeof report !== 'string' || report.length > 6000) return false;
+      clipboard.writeText(report);
+      return true;
+    });
     ipcMain.handle('discover:get', (_e, opts) => discover.get(opts || {}));
     ipcMain.handle('discover:genres', (_e, list) => discover.setGenres(list));
     ipcMain.handle('discover:feedback', (_e, key, v) => discover.setFeedback(key, v));

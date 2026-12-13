@@ -126,6 +126,7 @@ function gameHeadHtml(g) {
         <button class="btn primary gp-play" data-play="${esc(g.id)}" ${offline || !g.launch ? 'disabled' : ''}>${ICONS.play} ${running ? 'Abrir de novo' : 'Jogar'}</button>
         <button class="gp-ic ${g.favorite ? 'on' : ''}" data-fav="${esc(g.id)}" title="${g.favorite ? 'Remover dos favoritos' : 'Favoritar'}">${g.favorite ? ICONS.star : ICONS.starOutline}</button>
         <button class="gp-ic" data-folder="${esc(g.id)}" title="Abrir pasta do jogo" ${offline ? 'disabled' : ''}>${ICONS.folder}</button>
+        <button class="gp-ic" data-chat="open" data-question="Dados do jogo" title="Perguntar à Selene sobre este jogo">${ICONS.sparkle}</button>
         <button class="gp-ic" data-art-edit="${esc(g.id)}" title="Personalizar capa, banner e fundo">${GI.image}</button>
         ${g.extra && g.extra.storeUrl ? `<button class="gp-ic" data-storepage="${esc(g.id)}" title="Página na loja">${ICONS.external}</button>` : ''}
         ${manual ? `<button class="gp-ic" data-manual-edit="${esc(g.id)}" title="Editar nome, executável e argumentos">${GI.edit}</button>` : ''}
