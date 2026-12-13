@@ -2,7 +2,7 @@
 const path = require('path');
 const fs = require('fs');
 const pb = require('../lib/protobuf');
-const { exists } = require('../lib/fsutil');
+const { exists, readText } = require('../lib/fsutil');
 const { normalize } = require('../lib/paths');
 const { makeGame } = require('./game');
 const { findMainExe: findExe } = require('../lib/exe');
@@ -45,6 +45,45 @@ const WIKI = {
 };
 
 const IGNORED = new Set(['agent', 'battle.net', 'bna', 'bts', 'catalogs']);
+
+// Onde a Battle.net costuma instalar jogos, a partir da raiz de cada unidade
+const ROOT_GUESSES = ['', 'Games', 'Jogos', 'Program Files (x86)', 'Program Files', 'Battle.net', 'BattleNet', 'Blizzard', 'Blizzard Games',
+  'Games\\Battle.net', 'Games\\BattleNet', 'Games\\Blizzard', 'Jogos\\Battle.net', 'Jogos\\BattleNet', 'Program Files (x86)\\Battle.net',
+  'Program Files (x86)\\Blizzard', 'Program Files\\Blizzard'];
+
+const escRe = (x) => String(x).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+/** A pasta tem o .build.info dos jogos da Blizzard (com o código do produto, quando dado)? */
+async function hasBuildInfo(dir, codes = []) {
+  const txt = await readText(path.join(dir, '.build.info'));
+  if (txt == null) return false;
+  const list = codes.filter(Boolean);
+  if (!list.length) return true;
+  return list.some((c) => new RegExp(`(^|\\|)${escRe(c)}(\\||\\s*$)`, 'im').test(txt));
+}
+
+/**
+ * A pasta registrada pela Battle.net às vezes fica para trás (jogo movido de
+ * pasta ou de disco) e guarda só alguns arquivos. Os jogos da Blizzard têm um
+ * .build.info na raiz: sem ele, a Lua procura a pasta de verdade nas unidades.
+ */
+async function locateInstall(installPath, codes = [], drives = []) {
+  if (await exists(path.join(installPath, '.build.info'))) return { path: installPath, verified: true };
+  const name = String(installPath).replace(/[\\/]+$/, '').split(/[\\/]/).pop();
+  if (!name) return { path: installPath, verified: false };
+  const seen = new Set([normalize(installPath)]);
+  for (const d of drives || []) {
+    if (!d || !d.root || d.kind === 'network' || d.kind === 'optical' || d.category === 'network' || d.category === 'optical') continue;
+    for (const g of ROOT_GUESSES) {
+      const c = path.join(d.root, g, name);
+      const k = normalize(c);
+      if (seen.has(k)) continue;
+      seen.add(k);
+      if (await hasBuildInfo(c, codes)) return { path: c, verified: true, movedFrom: installPath };
+    }
+  }
+  return { path: installPath, verified: false };
+}
 
 async function findMainExe(dir) {
   return findExe(dir, { prefer: [/launcher/i], subdirs: ['', '_retail_', 'x86_64', '_retail_\\x86_64'] });
@@ -116,18 +155,21 @@ async function scan(ctx) {
     const title = known ? known.name : (reg && reg.DisplayName) || path.basename(p.installPath);
     const uriCode = known ? known.uri : p.productCode;
     // O tamanho do registro da Blizzard não é confiável: a Lua mede a pasta.
+    const loc = await locateInstall(p.installPath, [p.uid, p.productCode], ctx.drives);
     games.set(normalize(p.installPath), makeGame({
       store: 'battlenet',
       storeId: p.uid || p.productCode,
       title,
-      installPath: p.installPath,
-      executable: await findMainExe(p.installPath),
+      installPath: loc.path,
+      executable: await findMainExe(loc.path),
       launch: uriCode ? { type: 'uri', target: `battlenet://${uriCode}` } : null,
       extra: {
         productCode: p.productCode || null,
         wikiTitle: WIKI[title] || null,
         // a Battle.net marca "playable" quando o download terminou
         incomplete: p.playable === false,
+        registeredPath: loc.movedFrom || null,
+        noGameFiles: !loc.verified,
         state: `installed=${p.installed === undefined ? '?' : p.installed} playable=${p.playable === undefined ? '?' : p.playable}`,
       },
     }));
@@ -165,4 +207,4 @@ async function scan(ctx) {
   };
 }
 
-module.exports = { scan, parseProductDb, findMainExe, dedupeNested, KNOWN, WIKI };
+module.exports = { scan, parseProductDb, findMainExe, dedupeNested, locateInstall, hasBuildInfo, KNOWN, WIKI };

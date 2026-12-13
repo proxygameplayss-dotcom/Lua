@@ -37,4 +37,35 @@ async function dirSize(root, { timeoutMs = 60000 } = {}) {
   return total;
 }
 
-module.exports = { exists, isDir, readText, listDir, dirSize };
+/**
+ * Como dirSize, mas conta as pastas e arquivos que não puderam ser lidos
+ * (sem permissão), para saber se a medida é confiável.
+ */
+async function dirSizeInfo(root, { timeoutMs = 60000 } = {}) {
+  const deadline = Date.now() + timeoutMs;
+  let bytes = 0;
+  let files = 0;
+  let denied = 0;
+  const stack = [root];
+  let first = true;
+  while (stack.length) {
+    if (Date.now() > deadline) return null;
+    const dir = stack.pop();
+    let entries;
+    try { entries = await fs.promises.readdir(dir, { withFileTypes: true }); } catch (e) {
+      if (first) return null; // a pasta do jogo não existe ou não abre
+      denied++;
+      continue;
+    }
+    first = false;
+    await Promise.all(entries.map(async (e) => {
+      const full = path.join(dir, e.name);
+      if (e.isSymbolicLink()) return;
+      if (e.isDirectory()) { stack.push(full); return; }
+      try { bytes += (await fs.promises.lstat(full)).size; files++; } catch { denied++; }
+    }));
+  }
+  return { bytes, files, denied };
+}
+
+module.exports = { exists, isDir, readText, listDir, dirSize, dirSizeInfo };

@@ -26,6 +26,7 @@
       </div>
       <div class="side-footer">
         <button class="update-pill" id="updatePill" hidden></button>
+        <button class="now-playing" id="nowPlaying" hidden></button>
         <button class="side-profile" id="sideProfile" data-goto="perfil"></button>
         <div class="version" id="version"></div>
       </div>
@@ -62,10 +63,6 @@
     </main>
   </div>
 
-  <div id="drawer" class="drawer" aria-hidden="true">
-    <div class="drawer-backdrop" data-close></div>
-    <div class="drawer-panel" id="drawerPanel"></div>
-  </div>
   <div id="modal" class="modal" hidden></div>
   <div id="auth" class="auth" hidden></div>
   <div id="toasts" class="toasts"></div>
@@ -74,6 +71,9 @@
   <script src="settings-view.js"></script>
   <script src="profile-view.js"></script>
   <script src="discover-view.js"></script>
+  <script src="game-view.js"></script>
+  <script src="art-editor.js"></script>
+  <script src="motion.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

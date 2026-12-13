@@ -78,8 +78,9 @@ test('tamanhos: medição antiga ou sem data é refeita', () => {
   const s = new LibraryStore(tmpdir());
   s.data.sizes = { 'D:\\W3': 51 * 1024 * 1024 }; // formato da 0.2.0
   s.applyScan({ games: [{ id: 'battlenet:w3', store: 'battlenet', title: 'W3', installPath: 'D:\\W3', sizeBytes: null }, { id: 'steam:1', store: 'steam', title: 'S', installPath: 'C:\\S', sizeBytes: 10 }], drives: [], stores: {}, warnings: [], scannedAt: 1 });
-  assert.deepEqual(s.gamesToMeasure().map((g) => g.id), ['battlenet:w3']);
+  // 0.8.0: a Lua mede também os jogos que a loja já informa (primeiro os nunca medidos)
+  assert.deepEqual(s.gamesToMeasure().map((g) => g.id), ['steam:1', 'battlenet:w3']);
   s.setSize('D:\\W3', 30 * 1024 ** 3);
   assert.equal(s.data.games['battlenet:w3'].sizeBytes, 30 * 1024 ** 3);
-  assert.deepEqual(s.gamesToMeasure(), [], 'medido agora: só mede de novo amanhã');
+  assert.deepEqual(s.gamesToMeasure().map((g) => g.id), ['steam:1'], 'medido agora: só mede de novo daqui a uma semana');
 });

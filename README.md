@@ -31,7 +31,11 @@ Baixe a versão mais recente na página de **[Releases](https://github.com/proxy
 
 ## O que a Lua faz
 
-- **Biblioteca unificada**: todos os jogos instalados, de todas as lojas, com busca (Ctrl+K), ordenação, favoritos e jogos ocultos, em 7 modos de exibição: Pôsteres, Banners, Coluna, Detalhes, Lista, Prateleiras e Mosaico.
+- **Biblioteca unificada**: todos os jogos instalados, de todas as lojas, com busca (Ctrl+K), ordenação, favoritos e jogos ocultos, em 10 modos de exibição: Pôsteres, Banners, Coluna, Detalhes, Lista, Prateleiras, Cartões, Linha do tempo, Ícones e Mosaico.
+- **Página do jogo**: cada jogo abre numa tela própria, com arte grande ao fundo, status (Jogando, Pausado, Zerado, Abandonado), tempo de jogo, sequência de dias, gráfico dos últimos 30 dias, sessões e a pasta do jogo.
+- **Artes do seu jeito**: editor de pôster, banner e fundo com Google Imagens, imagem do computador, link ou busca automática, com zoom, enquadramento e sobras desfocadas ou em cor.
+- **Adicionar jogo manualmente**: qualquer executável (.exe) vira um jogo da biblioteca, com nome e argumentos.
+- **Jogando agora**: a Lua percebe o jogo aberto (até fora dela) e mostra em cima do seu perfil, com o tempo de sessão.
 - **Descobrir**: jogos em alta na Steam e na GOG, os grátis da Epic Games e o catálogo da Battle.net, com sugestões de uma IA leve que roda no seu computador e aprende com a sua biblioteca, com os gêneros que você escolhe e com o que você curte.
 - **Conversar com a Lua** em Descobrir. Peça “RPG cooperativo”, “só grátis”, “mais opções”, “por quê?” ou “tipo Stardew Valley”. Use **Título** para pesquisar na Steam e na GOG. A conversa é voltada a jogos e usa o recomendador local, sem chave de API.
 - **Contas**: cada pessoa com o seu perfil, @usuário e senha, insígnias (comuns, raras, épicas, lendárias e a única, personalizável), banner e foto que aceitam GIF.
@@ -42,6 +46,7 @@ Baixe a versão mais recente na página de **[Releases](https://github.com/proxy
 - **Jogar com um clique**: cada jogo é aberto pela loja de origem, do jeito certo.
 - **Perfil e tempo de jogo**: foto, banner, moldura, nome, frase, jogo favorito, horas jogadas (Steam e medidas pela própria Lua em qualquer loja), jogos jogados e conquistas da Steam.
 - **Do seu jeito**: 10 temas inspirados na lua (5 escuros e 5 claros), com o ícone da Lua mudando junto, cores de destaque, fundo, texto e da Lua, transparência, desfoque, sombras, 9 fontes, bordas e espaçamento.
+- **Fundo animado**: céu estrelado com estrelas cadentes, aurora, constelações ou calmo, e rolagem suave.
 - **Desempenho**: perfis Leve, Equilibrado e Cinemático, com cada efeito ajustável e limite de FPS da interface.
 - **Sons**: 6 pacotes de efeitos, som para cada ação (inclusive arquivos seus) e 6 músicas ambiente geradas na hora.
 - **Janela e monitores**: janela normal, sem bordas ou tela cheia, escolha do monitor, bandeja do sistema e iniciar com o Windows.

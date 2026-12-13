@@ -10,7 +10,9 @@ const PACKS = ['cristal', 'suave', 'arcade', 'scifi', 'bolhas', 'mecanico'];
 const MUSIC = ['luar', 'mare', 'constelacao', 'eclipse', 'aurora', 'orvalho'];
 const SOUND_EVENTS = ['click', 'hover', 'open', 'close', 'page', 'toggle', 'toast', 'success', 'launch', 'favorite', 'scan', 'error'];
 const MOON_PHASES = ['tema', 'cheia', 'gibosa', 'crescente', 'fina', 'eclipse'];
-const LIB_VIEWS = ['posters', 'banners', 'column', 'details', 'list', 'shelves', 'mosaic'];
+const LIB_VIEWS = ['posters', 'banners', 'column', 'details', 'list', 'shelves', 'mosaic', 'tiles', 'timeline', 'icons'];
+const GAME_BG = ['auto', 'art', 'color', 'video'];
+const SKY_FX = ['ceu', 'aurora', 'constelacoes', 'calmo'];
 const SHELVES = ['recent', 'favorites', 'most', 'added', 'unplayed', 'stores', 'drives'];
 const DEFAULT_SHELVES = [
   { id: 'recent', on: true }, { id: 'favorites', on: true }, { id: 'most', on: true }, { id: 'added', on: true },
@@ -55,6 +57,10 @@ const SCHEMA = {
   libStoreBadge: bool(true),
   libHero: bool(true),
   libShelves: { type: 'shelves', def: DEFAULT_SHELVES },
+  // Página do jogo e fundo do app
+  gameBg: oneOf('auto', GAME_BG),
+  skyFx: oneOf('ceu', SKY_FX),
+  smoothScroll: bool(true),
   // Desempenho
   perfPreset: oneOf('equilibrado', ['leve', 'equilibrado', 'cinematico', 'custom']),
   fxBlur: bool(true),
@@ -148,4 +154,4 @@ function load(saved) {
   return next;
 }
 
-module.exports = { SCHEMA, PERF_PRESETS, THEMES, FONTS, PACKS, MUSIC, SOUND_EVENTS, MOON_PHASES, LIB_VIEWS, SHELVES, DEFAULT_SHELVES, defaults, clean, merge, load };
+module.exports = { SCHEMA, PERF_PRESETS, THEMES, FONTS, PACKS, MUSIC, SOUND_EVENTS, MOON_PHASES, LIB_VIEWS, GAME_BG, SKY_FX, SHELVES, DEFAULT_SHELVES, defaults, clean, merge, load };

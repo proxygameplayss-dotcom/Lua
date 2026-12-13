@@ -3,6 +3,34 @@
 Todas as mudanças relevantes da Lua ficam registradas aqui.
 O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e as versões seguem o [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [0.8.0] - 2026-12-13
+
+### Novidades
+- **Página do jogo em tela própria.** Clique num jogo e ele abre numa tela inteira, com **‹ Biblioteca** para voltar (também com Esc ou o botão voltar do mouse).
+  - Arte grande ao fundo, capa, botão **Jogar** e atalhos para favoritar, abrir a pasta, personalizar as artes e abrir a página na loja.
+  - Status: Sem status, Jogando, Pausado, Zerado e Abandonado.
+  - Tempo de jogo, última vez, sequência de dias e melhor sequência.
+  - Abas **Visão geral** (últimos 30 dias, artes e pasta do jogo), **Sessões** e **Detalhes**.
+- **Fundo da página do jogo** em Personalização: Automático, Arte, Cor da arte ou Vídeo.
+- **Três modos novos de exibição:** Cartões, Linha do tempo e Ícones. Agora são 10, em duas linhas completas em Personalização.
+- **Editor de artes** para pôster, banner e fundo.
+  - Imagens do **Google Imagens** (numa janela da Lua: clique com o botão direito numa imagem e escolha "Usar como…"), **do computador**, de um **link** ou da busca **Automática**.
+  - A busca automática tenta variações do nome, como "Minecraft" e "Minecraft game" para "Minecraft Launcher", na Steam, na GOG e na Wikipédia.
+  - Arraste para mover, roda do mouse para o zoom, **Centralizar**, encaixe **Preencher** ou **Imagem inteira** e sobras **Desfocado** ou **Cor**.
+- **Adicionar jogo manualmente:** escolha o executável, dê um nome e, se quiser, argumentos. Os jogos ficam em "Adicionados por você" e podem ser editados ou removidos.
+- **Jogando agora:** a Lua percebe quando um jogo está aberto, mesmo fora dela, e mostra em cima do seu perfil com a capa, o nome e o tempo de sessão. Cada sessão fica registrada na página do jogo.
+- **Fundo animado novo**, minimalista e sempre atrás de tudo: **Céu estrelado** (camadas de estrelas com profundidade, nebulosas lentas e estrelas cadentes mais frequentes), **Aurora**, **Constelações** e **Calmo**.
+- **Rolagem suave** em Personalização, para ligar ou desligar.
+
+### Melhorias
+- As fileiras que rolam para o lado (Descobrir e Prateleiras) não mostram mais a barra de rolagem. As bordas esmaecem, dá para arrastar com o mouse e as setas apagam nas pontas.
+- A barra de rolagem da tela principal fica discreta e só aparece com o mouse por cima.
+- A pasta do jogo pode ser trocada na página do jogo (**Escolher pasta do jogo**) e medida de novo (**Medir de novo**).
+
+### Correções
+- **Tamanhos dos jogos:** a Lua agora mede a pasta de todos os jogos, inclusive os que a loja já informa (como o GTA V da Epic). A medida da pasta vale mais que o número da loja e é refeita a cada semana.
+- **Battle.net (Warcraft III e outros):** quando a pasta registrada não tem os arquivos do jogo, a Lua procura a pasta de verdade pelo arquivo `.build.info` nas unidades. Se não encontrar, a página do jogo avisa e deixa você escolher a pasta.
+
 ## [0.7.0] - 2026-12-13
 
 ### Novidades

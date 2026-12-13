@@ -10,6 +10,7 @@ const STORES = {
   battlenet: { name: 'Battle.net', color: 'var(--battlenet)' },
   xbox: { name: 'Xbox', color: 'var(--xbox)' },
   rockstar: { name: 'Rockstar Games', color: 'var(--rockstar)' },
+  manual: { name: 'Adicionados por você', color: 'var(--accent)' },
 };
 
 const CATEGORY = {
@@ -35,6 +36,7 @@ const ICONS = {
   sparkle: '<svg viewBox="0 0 24 24"><path d="M12 2c.5 4.6 2.4 6.5 7 7-4.6.5-6.5 2.4-7 7-.5-4.6-2.4-6.5-7-7 4.6-.5 6.5-2.4 7-7Zm6 11c.3 2.5 1.3 3.5 3.8 3.8-2.5.3-3.5 1.3-3.8 3.8-.3-2.5-1.3-3.5-3.8-3.8 2.5-.3 3.5-1.3 3.8-3.8Z"/></svg>',
   chevL: '<svg viewBox="0 0 24 24"><path d="m14.6 5 1.4 1.4L10.4 12l5.6 5.6-1.4 1.4-7-7z"/></svg>',
   chevR: '<svg viewBox="0 0 24 24"><path d="M9.4 5 8 6.4l5.6 5.6L8 17.6 9.4 19l7-7z"/></svg>',
+  plus: '<svg viewBox="0 0 24 24"><path d="M11 4h2v7h7v2h-7v7h-2v-7H4v-2h7V4Z"/></svg>',
   chevD: '<svg viewBox="0 0 24 24"><path d="m5 8.6 1.4-1.4 5.6 5.6 5.6-5.6L19 8.6l-7 7z"/></svg>',
 };
 
@@ -46,6 +48,9 @@ const VIEWS = [
   ['details', 'Detalhes', 'Tabela com todas as informações', '<svg viewBox="0 0 24 24"><path d="M3 4h18v3.2H3zM3 9.2h18v1.8H3zM3 13h18v1.8H3zM3 16.8h18v1.8H3z"/></svg>'],
   ['list', 'Lista', 'Uma linha por jogo, compacta', '<svg viewBox="0 0 24 24"><path d="M3 5h3v3H3zM8 5.6h13v1.8H8zM3 10.5h3v3H3zM8 11.1h13v1.8H8zM3 16h3v3H3zM8 16.6h13v1.8H8z"/></svg>'],
   ['shelves', 'Prateleiras', 'Seções que rolam para o lado', '<svg viewBox="0 0 24 24"><path d="M3 4h4v6H3zM8.5 4h4v6h-4zM14 4h4v6h-4zM19.5 4H21v6h-1.5zM3 14h4v6H3zM8.5 14h4v6h-4zM14 14h4v6h-4zM19.5 14H21v6h-1.5z"/></svg>'],
+  ['tiles', 'Cartões', 'Arte deitada com nome e detalhes', '<svg viewBox="0 0 24 24"><path d="M3 3h8v6H3zM3 10.4h6v1.5H3zM13 3h8v6h-8zM13 10.4h6v1.5h-6zM3 13h8v6H3zM3 20.4h6v1.5H3zM13 13h8v6h-8zM13 20.4h6v1.5h-6z"/></svg>'],
+  ['timeline', 'Linha do tempo', 'Agrupados por quando você jogou', '<svg viewBox="0 0 24 24"><path d="M5.2 3h1.6v18H5.2zM3.5 4.5h5v3h-5zM10 5h11v2H10zM3.5 10.5h5v3h-5zM10 11h8v2h-8zM3.5 16.5h5v3h-5zM10 17h10v2H10z"/></svg>'],
+  ['icons', 'Ícones', 'Ícones pequenos, como na área de trabalho', '<svg viewBox="0 0 24 24"><path d="M3.5 3h4v4h-4zM3.5 8.3h4v1.2h-4zM10 3h4v4h-4zM10 8.3h4v1.2h-4zM16.5 3h4v4h-4zM16.5 8.3h4v1.2h-4zM3.5 13h4v4h-4zM3.5 18.3h4v1.2h-4zM10 13h4v4h-4zM10 18.3h4v1.2h-4zM16.5 13h4v4h-4zM16.5 18.3h4v1.2h-4z"/></svg>'],
   ['mosaic', 'Mosaico', 'Muitas capas pequenas', '<svg viewBox="0 0 24 24"><path d="M3 3h4v4H3zM8.7 3h4v4h-4zM14.3 3h4v4h-4zM3 8.7h4v4H3zM8.7 8.7h4v4h-4zM14.3 8.7h4v4h-4zM3 14.3h4v4H3zM8.7 14.3h4v4h-4zM14.3 14.3h4v4h-4zM20 3h1v4h-1zM20 8.7h1v4h-1zM20 14.3h1v4h-1zM3 20h4v1H3zM8.7 20h4v1h-4zM14.3 20h4v1h-4z"/></svg>'],
 ];
 const SHELF_NAMES = {
@@ -59,15 +64,17 @@ const state = {
   settings: {},
   update: null,
   scanning: false,
-  section: 'library', // library | discover | settings
+  section: 'library', // library | discover | settings | game
   filter: 'all', // all | favorites | recent | hidden
   store: null,
   drive: null,
   search: '',
   sort: localStorage.getItem('lua.sort') || 'name',
   sortDir: 1,
-  openGameId: null,
   running: [],
+  runningSince: {},
+  gameId: null, // jogo aberto na página do jogo
+  gameFrom: null, // de onde a página do jogo foi aberta (para o botão Voltar)
   accounts: { accounts: [], current: null, needsLogin: false },
 };
 
@@ -139,7 +146,8 @@ function setBgArt(game) {
   bgArtTimer = setTimeout(() => {
     const el = $('#bgArt');
     if (!el) return;
-    const url = game && (game.cover || game.image) && state.settings.fxDynBg !== false ? coverUrl(game.cover || game.image) : null;
+    const src = game && (game.background || game.cover || game.image);
+    const url = src && state.settings.fxDynBg !== false ? coverUrl(src) : null;
     if (!url) { el.classList.remove('on'); return; }
     if (el.dataset.url === url) { el.classList.add('on'); return; }
     el.classList.remove('on');
@@ -147,58 +155,228 @@ function setBgArt(game) {
   }, 260);
 }
 
+/*
+ * Céu do fundo: fica atrás de tudo e é desenhado num único canvas.
+ * Modos (Personalização > Fundo do aplicativo):
+ *  - ceu: três camadas de estrelas em paralaxe, nebulosas lentas e estrelas cadentes com brilho
+ *  - aurora: faixas de aurora ondulando no alto e poucas estrelas
+ *  - constelacoes: pontos que derivam devagar e se ligam quando ficam perto
+ *  - calmo: só estrelas piscando, sem movimento (o mais leve)
+ * Respeita o limite de FPS, "Animações da interface", a janela escondida e o modo jogo.
+ */
 const stars = (() => {
   const canvas = document.getElementById('stars');
   const ctx = canvas.getContext('2d');
-  let list = [];
-  let shooting = null;
+  const fog = document.createElement('canvas'); // nebulosas e aurora em baixa resolução: a ampliação suaviza de graça
+  const fctx = fog.getContext('2d');
+  const FOG = 8;
+  let W = 0;
+  let H = 0;
+  let layers = [];
+  let nebulae = [];
+  let nodes = [];
+  let meteors = [];
   let raf = 0;
   let last = 0;
+  let nextMeteor = 0;
+  let built = '';
+  let light = false;
   let color = '255,255,255';
-  const resize = () => {
+  let acc = '170,182,255';
+  let acc2 = '125,140,255';
+  const mouse = { x: 0, y: 0, tx: 0, ty: 0 };
+  const rnd = (a, b) => a + Math.random() * (b - a);
+  const mode = () => state.settings.skyFx || 'ceu';
+  const wrap = (v, m) => ((v % m) + m) % m;
+
+  function toRgb(str, fallback) {
+    const v = String(str || '').trim();
+    let m = /^#([0-9a-f]{6})$/i.exec(v);
+    if (m) return [0, 2, 4].map((i) => parseInt(m[1].slice(i, i + 2), 16)).join(',');
+    m = /^#([0-9a-f]{3})$/i.exec(v);
+    if (m) return [...m[1]].map((c) => parseInt(c + c, 16)).join(',');
+    m = /rgba?\(\s*(\d+)[\s,]+(\d+)[\s,]+(\d+)/i.exec(v);
+    return m ? `${m[1]},${m[2]},${m[3]}` : fallback;
+  }
+
+  function build() {
+    const m = mode();
+    const area = W * H;
+    const n = Math.round(area / (m === 'calmo' ? 15000 : m === 'aurora' ? 20000 : 11000));
+    layers = [0.25, 0.55, 1].map((depth, i) => ({
+      depth,
+      stars: Array.from({ length: Math.max(4, Math.round(n * [0.52, 0.31, 0.17][i])) }, () => ({
+        x: Math.random() * W, y: Math.random() * H, r: rnd(0.25, 0.65) + depth * 0.75, p: Math.random() * 6.283, s: rnd(0.35, 1.3),
+      })),
+    }));
+    nebulae = Array.from({ length: 3 }, (_, i) => ({
+      x: rnd(0.1, 0.9) * W, y: rnd(0.05, 0.75) * H, r: rnd(0.3, 0.5) * Math.max(W, H), vx: rnd(-5, 5), vy: rnd(-2.5, 2.5), c: i % 2,
+    }));
+    nodes = Array.from({ length: Math.min(90, Math.round(area / 24000)) }, () => ({
+      x: Math.random() * W, y: Math.random() * H, vx: rnd(-7, 7), vy: rnd(-5, 5), r: rnd(0.8, 1.7), p: Math.random() * 6.283,
+    }));
+    meteors = [];
+    nextMeteor = 0;
+    built = m;
+  }
+
+  function resize() {
     const dpr = Math.min(2, window.devicePixelRatio || 1);
-    canvas.width = innerWidth * dpr; canvas.height = innerHeight * dpr;
+    W = innerWidth; H = innerHeight;
+    canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    const n = Math.round((innerWidth * innerHeight) / 14000);
-    list = Array.from({ length: n }, () => ({ x: Math.random() * innerWidth, y: Math.random() * innerHeight, r: Math.random() * 1.2 + 0.2, p: Math.random() * Math.PI * 2, s: 0.4 + Math.random() * 1.2 }));
-  };
+    fog.width = Math.max(8, Math.ceil(W / FOG)); fog.height = Math.max(8, Math.ceil(H / FOG));
+    build();
+  }
+
+  function drawStars(t, { drift = 0, parallax = 0, twinkle = 1 } = {}) {
+    for (const L of layers) {
+      const ox = drift * t * L.depth + mouse.x * parallax * L.depth;
+      const oy = mouse.y * parallax * 0.6 * L.depth;
+      for (const st of L.stars) {
+        const a = (light ? 0.18 : 0.22) + (light ? 0.4 : 0.6) * (0.5 + 0.5 * Math.sin(t * st.s * twinkle + st.p)) * (0.55 + 0.45 * L.depth);
+        ctx.fillStyle = `rgba(${color},${a.toFixed(3)})`;
+        ctx.beginPath(); ctx.arc(wrap(st.x + ox, W), wrap(st.y + oy, H), st.r, 0, 6.283); ctx.fill();
+      }
+    }
+  }
+
+  function drawNebulae(dt) {
+    fctx.clearRect(0, 0, fog.width, fog.height);
+    for (const nb of nebulae) {
+      nb.x += nb.vx * dt; nb.y += nb.vy * dt;
+      if (nb.x < -nb.r * 0.3 || nb.x > W + nb.r * 0.3) nb.vx *= -1;
+      if (nb.y < -nb.r * 0.3 || nb.y > H + nb.r * 0.3) nb.vy *= -1;
+      const x = (nb.x + mouse.x * 8) / FOG; const y = (nb.y + mouse.y * 6) / FOG; const r = nb.r / FOG;
+      const g = fctx.createRadialGradient(x, y, 0, x, y, r);
+      const c = nb.c ? acc2 : acc;
+      g.addColorStop(0, `rgba(${c},${light ? 0.08 : 0.11})`); g.addColorStop(0.5, `rgba(${c},${light ? 0.03 : 0.045})`); g.addColorStop(1, `rgba(${c},0)`);
+      fctx.fillStyle = g; fctx.fillRect(0, 0, fog.width, fog.height);
+    }
+    ctx.drawImage(fog, 0, 0, W, H);
+  }
+
+  function drawAurora(t) {
+    fctx.clearRect(0, 0, fog.width, fog.height);
+    const w = fog.width; const h = fog.height;
+    for (let b = 0; b < 3; b++) {
+      const c = b === 1 ? acc2 : acc;
+      const base = h * (0.16 + b * 0.07);
+      const top = [];
+      const bot = [];
+      for (let x = 0; x <= w + 2; x += 2) {
+        const X = x * FOG;
+        const y = base + (Math.sin(X * 0.0035 + t * 0.22 + b * 1.7) * 34 + Math.sin(X * 0.009 - t * 0.37 + b) * 12) / FOG;
+        const th = (70 + 55 * (0.5 + 0.5 * Math.sin(X * 0.0026 + t * 0.18 + b * 2.3))) / FOG;
+        top.push([x, y]); bot.push([x, y + th]);
+      }
+      const g = fctx.createLinearGradient(0, base - 6, 0, base + 30);
+      g.addColorStop(0, `rgba(${c},0)`); g.addColorStop(0.35, `rgba(${c},${light ? 0.12 : 0.2})`); g.addColorStop(1, `rgba(${c},0)`);
+      fctx.fillStyle = g;
+      fctx.beginPath(); fctx.moveTo(top[0][0], top[0][1]);
+      for (const [x, y] of top) fctx.lineTo(x, y);
+      for (let i = bot.length - 1; i >= 0; i--) fctx.lineTo(bot[i][0], bot[i][1]);
+      fctx.closePath(); fctx.fill();
+    }
+    ctx.drawImage(fog, 0, 0, W, H);
+  }
+
+  function drawConstellations(t, dt) {
+    const D = 140;
+    const ox = mouse.x * 10; const oy = mouse.y * 8;
+    for (const p of nodes) {
+      p.x = wrap(p.x + p.vx * dt, W); p.y = wrap(p.y + p.vy * dt, H);
+    }
+    ctx.lineWidth = 0.8;
+    for (let i = 0; i < nodes.length; i++) {
+      const a = nodes[i];
+      for (let j = i + 1; j < nodes.length; j++) {
+        const b = nodes[j];
+        const dx = a.x - b.x; const dy = a.y - b.y;
+        if (Math.abs(dx) > D || Math.abs(dy) > D) continue;
+        const d = Math.hypot(dx, dy);
+        if (d > D) continue;
+        ctx.strokeStyle = `rgba(${light ? acc : color},${((1 - d / D) * (light ? 0.16 : 0.2)).toFixed(3)})`;
+        ctx.beginPath(); ctx.moveTo(a.x + ox, a.y + oy); ctx.lineTo(b.x + ox, b.y + oy); ctx.stroke();
+      }
+    }
+    for (const p of nodes) {
+      const al = 0.45 + 0.4 * Math.sin(t * 1.1 + p.p);
+      ctx.fillStyle = `rgba(${color},${al.toFixed(3)})`;
+      ctx.beginPath(); ctx.arc(p.x + ox, p.y + oy, p.r, 0, 6.283); ctx.fill();
+    }
+  }
+
+  function spawnMeteor() {
+    const ang = rnd(2.62, 2.85); // para a esquerda e para baixo
+    const sp = rnd(650, 980);
+    meteors.push({ x: rnd(0.25, 1.05) * W, y: rnd(-0.05, 0.4) * H, vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp, life: 0, max: rnd(0.7, 1.15), len: rnd(110, 190), w: rnd(1.1, 1.8) });
+  }
+
+  function drawMeteors(t, dt, every) {
+    if (every && t > nextMeteor) {
+      if (nextMeteor) spawnMeteor();
+      nextMeteor = t + rnd(every[0], every[1]);
+    }
+    for (const m of meteors) {
+      m.life += dt; m.x += m.vx * dt; m.y += m.vy * dt;
+      const k = m.life / m.max;
+      const fade = k < 0.15 ? k / 0.15 : 1 - Math.max(0, (k - 0.15) / 0.85);
+      const sp = Math.hypot(m.vx, m.vy);
+      const tx = m.x - (m.vx / sp) * m.len; const ty = m.y - (m.vy / sp) * m.len;
+      const g = ctx.createLinearGradient(m.x, m.y, tx, ty);
+      g.addColorStop(0, `rgba(${color},${(0.9 * fade).toFixed(3)})`); g.addColorStop(0.3, `rgba(${acc},${(0.35 * fade).toFixed(3)})`); g.addColorStop(1, `rgba(${acc},0)`);
+      ctx.strokeStyle = g; ctx.lineWidth = m.w; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(m.x, m.y); ctx.lineTo(tx, ty); ctx.stroke();
+      const h = ctx.createRadialGradient(m.x, m.y, 0, m.x, m.y, 7);
+      h.addColorStop(0, `rgba(${color},${(0.95 * fade).toFixed(3)})`); h.addColorStop(1, `rgba(${acc},0)`);
+      ctx.fillStyle = h; ctx.beginPath(); ctx.arc(m.x, m.y, 7, 0, 6.283); ctx.fill();
+    }
+    meteors = meteors.filter((m) => m.life < m.max);
+  }
+
+  function frame(t, dt) {
+    const m = mode();
+    if (m !== built) build();
+    ctx.clearRect(0, 0, W, H);
+    if (m === 'calmo') { drawStars(t, { twinkle: 0.6 }); return; }
+    if (m === 'aurora') { drawAurora(t); drawStars(t, { drift: 1.5, parallax: 6 }); drawMeteors(t, dt, [9, 18]); return; }
+    if (m === 'constelacoes') { drawStars(t, { parallax: 5 }); drawConstellations(t, dt); drawMeteors(t, dt, [7, 15]); return; }
+    drawNebulae(dt);
+    drawStars(t, { drift: 3, parallax: 14 });
+    drawMeteors(t, dt, [3.5, 9]);
+  }
+
   const draw = (now) => {
     raf = requestAnimationFrame(draw);
     const fps = state.settings.uiFps || 0;
     if (fps && now - last < 1000 / fps - 2) return;
+    const dt = Math.min(0.1, last ? (now - last) / 1000 : 0.016);
     last = now;
-    ctx.clearRect(0, 0, innerWidth, innerHeight);
-    const t = now / 1000;
-    for (const st of list) {
-      const a = 0.25 + 0.55 * (0.5 + 0.5 * Math.sin(t * st.s + st.p));
-      ctx.fillStyle = `rgba(${color},${a.toFixed(3)})`;
-      ctx.beginPath(); ctx.arc(st.x, st.y, st.r, 0, 6.283); ctx.fill();
-    }
-    if (!shooting && Math.random() < 0.0016) shooting = { x: Math.random() * innerWidth * 0.8 + innerWidth * 0.2, y: Math.random() * innerHeight * 0.35, t: 0 };
-    if (shooting) {
-      shooting.t += 1 / (fps || 60);
-      const k = shooting.t / 0.9;
-      const x = shooting.x - k * 260; const y = shooting.y + k * 110;
-      const g = ctx.createLinearGradient(x, y, x + 90, y - 38);
-      g.addColorStop(0, `rgba(${color},${(0.8 * (1 - k)).toFixed(3)})`); g.addColorStop(1, `rgba(${color},0)`);
-      ctx.strokeStyle = g; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + 90, y - 38); ctx.stroke();
-      if (k >= 1) shooting = null;
-    }
+    mouse.x += (mouse.tx - mouse.x) * Math.min(1, dt * 2.2);
+    mouse.y += (mouse.ty - mouse.y) * Math.min(1, dt * 2.2);
+    frame(now / 1000, dt);
   };
   const want = () => state.settings.fxAnim !== false && !document.hidden && !document.body.classList.contains('gaming');
   const sync = () => {
-    if (want()) { if (!raf) { resize(); raf = requestAnimationFrame(draw); } }
-    else { cancelAnimationFrame(raf); raf = 0; ctx.clearRect(0, 0, canvas.width, canvas.height); }
+    if (want()) { if (!raf) { resize(); last = 0; raf = requestAnimationFrame(draw); } return; }
+    cancelAnimationFrame(raf); raf = 0;
+    if (document.body.classList.contains('gaming') || document.hidden) { ctx.clearRect(0, 0, canvas.width, canvas.height); return; }
+    // animações desligadas: um quadro parado, sem custo contínuo
+    resize(); meteors = []; frame(0, 0);
   };
-  addEventListener('resize', () => { if (raf) resize(); });
+  addEventListener('resize', () => { if (raf) resize(); else sync(); });
+  addEventListener('mousemove', (e) => { mouse.tx = (e.clientX / (W || 1)) * 2 - 1; mouse.ty = (e.clientY / (H || 1)) * 2 - 1; }, { passive: true });
   document.addEventListener('visibilitychange', sync);
   return {
     configure() {
-      const light = document.documentElement.classList.contains('kind-light');
-      const acc = getComputedStyle(document.documentElement).getPropertyValue('--accent-2').trim();
-      const rgb = /^#([0-9a-f]{6})$/i.exec(acc);
-      color = light && rgb ? [0, 2, 4].map((i) => parseInt(rgb[1].slice(i, i + 2), 16)).join(',') : '255,255,255';
-      canvas.style.opacity = light ? '0.5' : '0.85';
+      light = document.documentElement.classList.contains('kind-light');
+      const css = getComputedStyle(document.documentElement);
+      acc = toRgb(css.getPropertyValue('--accent'), '170,182,255');
+      acc2 = toRgb(css.getPropertyValue('--accent-2'), '125,140,255');
+      color = light ? acc2 : '255,255,255';
+      canvas.style.opacity = light ? '0.6' : '0.9';
+      if (built && built !== mode() && raf) build();
       sync();
     },
     sync,
@@ -300,6 +478,10 @@ function steamAppId(g) {
 
 /** Arte deitada (banner): o cabeçalho da Steam quando existe; senão, a capa sobre um fundo desfocado. */
 function bannerHtml(g) {
+  if (g.banner) {
+    const fallbacks = [g.cover, ...(g.coverFallbacks || [])].filter(Boolean).map(coverUrl);
+    return `<img class="ban-img" loading="${lazy()}" decoding="async" alt="" src="${esc(coverUrl(g.banner))}" data-fallbacks="${esc(JSON.stringify(fallbacks))}" data-gid="${esc(g.id)}" />`;
+  }
   const id = steamAppId(g);
   if (id) {
     const fallbacks = [`https://cdn.cloudflare.steamstatic.com/steam/apps/${id}/header.jpg`, ...[g.cover, ...(g.coverFallbacks || [])].filter(Boolean).map(coverUrl)];
@@ -322,7 +504,7 @@ document.addEventListener('error', (e) => {
   }
   if (img.dataset.gid) {
     const game = state.library.games.find((g) => g.id === img.dataset.gid);
-    if (game) img.outerHTML = img.classList.contains('ban-img') ? bannerHtml({ ...game, cover: null, store: '_' }) : placeholderHtml(game);
+    if (game) img.outerHTML = img.classList.contains('ban-img') ? bannerHtml({ ...game, cover: null, banner: null, store: '_' }) : placeholderHtml(game);
     return;
   }
   if (img.dataset.ph !== undefined) img.replaceWith(Object.assign(document.createElement('div'), { className: 'art-ph', textContent: img.dataset.ph }));
@@ -401,10 +583,11 @@ function renderSidebar() {
     ['settings', 'Configurações', ICONS.settings, ''],
   ];
   $('#nav').innerHTML = nav.map(([id, label, icon, count]) =>
-    `<button class="nav-item ${state.section === id && !(id === 'library' && (state.store || state.drive)) ? 'active' : ''}" data-section="${id}">${icon}<span>${label}</span><span class="count">${count}</span></button>`).join('');
+    `<button class="nav-item ${(state.section === id || (id === 'library' && state.section === 'game')) && !(id === 'library' && (state.store || state.drive)) ? 'active' : ''}" data-section="${id}">${icon}<span>${label}</span><span class="count">${count}</span></button>`).join('');
 
   $('#storeList').innerHTML = Object.entries(STORES).map(([id, s]) => {
     const count = visible.filter((g) => g.store === id).length;
+    if (id === 'manual' && !count) return '';
     return `<button class="side-item store-item ${state.store === id ? 'active' : ''} ${count ? '' : 'none'}" data-store="${id}" style="--sc:${s.color}"><span class="si-tile">${window.LuaStoreIcons.icon(id)}</span><span>${s.name}</span><span class="count">${count}</span></button>`;
   }).join('');
 
@@ -412,6 +595,7 @@ function renderSidebar() {
   $('#version').innerHTML = `<span>${v}</span><button id="whatsNewBtn">Novidades</button>`;
   renderUpdatePill();
   renderSideProfile();
+  renderNowPlaying();
 }
 
 function renderUpdatePill() {
@@ -431,6 +615,7 @@ function render() {
   const view = $('#view');
   if (state.section === 'settings') return renderSettings(view);
   if (state.section === 'discover') return renderDiscover(view);
+  if (state.section === 'game') return renderGame(view);
   return renderLibrary(view);
 }
 
@@ -464,7 +649,7 @@ function renderLibrary(view) {
   if (hiddenCount || state.filter === 'hidden') tabs.push(['hidden', 'Ocultos', hiddenCount]);
   const tabsHtml = `<div class="lib-tabs">${tabs.map(([id, label, n]) => `<button class="${state.filter === id ? 'active' : ''}" data-filter="${id}">${label}<span>${n}</span></button>`).join('')}</div>`;
 
-  let html = `<div class="view-head"><h1>${esc(headerTitle())}</h1><span class="sub">${games.length} ${games.length === 1 ? 'jogo' : 'jogos'}${totalSize ? ` · ${formatBytes(totalSize)}` : ''}</span><div class="chips">${chips.join('')}</div></div>${all.length ? tabsHtml : ''}`;
+  let html = `<div class="view-head"><h1>${esc(headerTitle())}</h1><span class="sub">${games.length} ${games.length === 1 ? 'jogo' : 'jogos'}${totalSize ? ` · ${formatBytes(totalSize)}` : ''}</span><div class="chips">${chips.join('')}</div><button class="btn small vh-add" data-action="add-game" title="Adicionar um jogo que a Lua não encontrou">${ICONS.plus} Adicionar jogo</button></div>${all.length ? tabsHtml : ''}`;
 
   if (!state.library.scannedAt && state.scanning) {
     html += `<div class="grid posters skeleton" style="${libStyle()}">${Array.from({ length: 14 }, () => '<div class="card"><div class="cover"></div><div class="card-title"></div></div>').join('')}</div>`;
@@ -477,7 +662,7 @@ function renderLibrary(view) {
     view.innerHTML = html + `<div class="empty"><div class="moon">${window.LuaTheme.appIcon(state.settings, 110)}</div>
       <h2>${state.scanning ? 'Procurando seus jogos…' : 'Nenhum jogo encontrado ainda'}</h2>
       <p>${nonWin ? 'A Lua procura jogos das lojas para Windows. Neste sistema a varredura encontra apenas as unidades.' : 'A Lua procura jogos instalados pela Steam, Epic Games, GOG, Battle.net, Xbox e Rockstar Games em todas as unidades conectadas, inclusive HDs externos e pendrives.'}</p>
-      ${state.scanning ? '' : '<button class="btn primary" data-action="scan">Procurar jogos agora</button>'}</div>`;
+      ${state.scanning ? '' : '<div class="empty-actions"><button class="btn primary" data-action="scan">Procurar jogos agora</button><button class="btn" data-action="add-game">Adicionar jogo manualmente</button></div>'}</div>`;
     return;
   }
 
@@ -509,6 +694,9 @@ function gamesHtml(games, mode) {
     case 'details': return detailsHtml(games);
     case 'list': return `<div class="list"><div class="row head"><span></span><span>Nome</span><span>Loja</span><span>Unidade</span><span>Tamanho</span><span>Último acesso</span><span></span></div>${games.map(rowHtml).join('')}</div>`;
     case 'mosaic': return `<div class="grid mosaic" style="${st}">${games.map((g) => cardHtml(g, 'mosaic')).join('')}</div>`;
+    case 'tiles': return `<div class="grid tiles" style="${st}">${games.map(tileHtml).join('')}</div>`;
+    case 'timeline': return timelineHtml(games);
+    case 'icons': return `<div class="grid icons">${games.map(iconHtml).join('')}</div>`;
     default: return `<div class="grid posters ${state.settings.libColumns ? 'fixed' : ''}" style="${st}">${games.map((g) => cardHtml(g, 'poster')).join('')}</div>`;
   }
 }
@@ -544,7 +732,7 @@ function heroHtml(g) {
         <div class="hero-kicker">Continue jogando</div>
         <div class="hero-title">${esc(g.title)}</div>
         <div class="hero-meta"><span class="store-tag">${storeBadge(g.store)}</span><span>${ICONS.clock} ${esc(timeAgo(lastTs(g)))}</span>${g.playMinutes ? `<span>${ICONS.sparkle} ${esc(hoursText(g.playMinutes))} jogadas</span>` : ''}${g.drive ? `<span>${ICONS.drive} ${esc(driveLabel(g.drive))}</span>` : ''}</div>
-        <div class="hero-actions"><button class="btn primary" data-play="${esc(g.id)}">${ICONS.play} Jogar</button><button class="btn" data-open="${esc(g.id)}">Detalhes</button></div>
+        <div class="hero-actions"><button class="btn primary" data-play="${esc(g.id)}">${ICONS.play} Jogar</button><button class="btn" data-open="${esc(g.id)}">Ver jogo</button></div>
       </div>
     </div></div>`;
 }
@@ -579,6 +767,67 @@ function cardHtml(g, kind = 'poster') {
     </div>
     ${caption ? `<div class="card-title" title="${esc(g.title)}">${esc(g.title)}</div><div class="card-sub">${cardSub(g)}</div>` : ''}
   </div>`;
+}
+
+/** Cartões: a arte deitada ocupa o cartão, com nome e detalhes por cima. */
+function tileHtml(g) {
+  const offline = g.available === false;
+  const facts = [
+    g.playMinutes ? `${ICONS.clock}${esc(hoursText(g.playMinutes))}` : '',
+    lastTs(g) ? esc(timeAgo(lastTs(g))) : 'Nunca jogado',
+    g.sizeBytes ? esc(formatBytes(g.sizeBytes)) : '',
+  ].filter(Boolean);
+  return `<div class="tile-card ${offline ? 'offline' : ''}" tabindex="0" data-open="${esc(g.id)}">
+    <div class="tile-art">${bannerHtml(g)}</div><div class="tile-shade"></div>${statusRibbon(g)}
+    <div class="tile-info"><span class="tile-store store-tag">${storeBadge(g.store)}</span>
+      <div class="tile-title">${g.favorite ? `<span class="fav-inline">${ICONS.star}</span>` : ''}${esc(g.title)}</div>
+      <div class="tile-facts">${facts.map((f) => `<span>${f}</span>`).join('')}</div></div>
+    ${offline ? '' : `<button class="tile-play" title="Jogar" data-play="${esc(g.id)}">${ICONS.play}</button>`}
+  </div>`;
+}
+
+/** Linha do tempo: os jogos agrupados por quando foram jogados. */
+function timelineHtml(games) {
+  const now = new Date();
+  const day0 = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+  const D = 86400e3;
+  const groups = [['now', 'Jogando agora'], ['today', 'Hoje'], ['yesterday', 'Ontem'], ['week', 'Nesta semana'], ['month', 'Neste mês'], ['year', 'Neste ano'], ['older', 'Há mais tempo'], ['never', 'Ainda não jogados']];
+  const pick = (g) => {
+    if (state.running.includes(g.id)) return 'now';
+    const t = lastTs(g);
+    if (!t) return 'never';
+    if (t >= day0) return 'today';
+    if (t >= day0 - D) return 'yesterday';
+    if (t >= day0 - 6 * D) return 'week';
+    if (t >= day0 - 29 * D) return 'month';
+    if (t >= new Date(now.getFullYear(), 0, 1).getTime()) return 'year';
+    return 'older';
+  };
+  const buckets = {};
+  for (const g of games) (buckets[pick(g)] ||= []).push(g);
+  return `<div class="tl">${groups.filter(([id]) => buckets[id]).map(([id, label]) => {
+    const list = buckets[id].sort((a, b) => lastTs(b) - lastTs(a) || byName(a, b));
+    return `<section class="tl-group tl-${id}"><div class="tl-head"><span class="tl-dot"></span><h2>${label}</h2><span class="tl-count">${list.length}</span></div>
+      <div class="tl-items">${list.map(tlItemHtml).join('')}</div></section>`;
+  }).join('')}</div>`;
+}
+
+function tlItemHtml(g) {
+  const t = lastTs(g);
+  const when = t ? new Date(t).toLocaleString('pt-BR', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) : 'Nunca aberto';
+  return `<div class="tl-item ${g.available === false ? 'offline' : ''}" tabindex="0" data-open="${esc(g.id)}">
+    <div class="tl-cover">${coverHtml(g)}</div>
+    <div class="tl-txt"><b>${g.favorite ? '★ ' : ''}${esc(g.title)}</b><span>${esc(when)}${g.playMinutes ? ` · ${esc(hoursText(g.playMinutes))}` : ''}</span></div>
+    ${g.available === false ? '' : `<button class="tl-play" title="Jogar" data-play="${esc(g.id)}">${ICONS.play}</button>`}
+  </div>`;
+}
+
+/** Ícones: como atalhos na área de trabalho. */
+function iconHtml(g) {
+  const art = g.icon ? `<img class="ico-img" alt="" src="${esc(g.icon)}" />` : `<span class="ico-cover">${coverHtml(g)}</span>`;
+  return `<div class="ico-item ${g.available === false ? 'offline' : ''}" tabindex="0" data-open="${esc(g.id)}" title="${esc(g.title)}">
+    <div class="ico-box">${art}${state.running.includes(g.id) ? '<span class="ico-run" title="Jogando agora"></span>' : ''}${g.favorite ? `<span class="ico-fav">${ICONS.star}</span>` : ''}</div>
+    <div class="ico-name">${esc(g.title)}</div></div>`;
 }
 
 function columnHtml(g) {
@@ -672,66 +921,9 @@ function devicesHtml() {
   return html + '</div>';
 }
 
-/* ---------- detalhes ---------- */
-function openDetail(id) {
-  const g = state.library.games.find((x) => x.id === id);
-  if (!g) return;
-  state.openGameId = id;
-  const offline = g.available === false;
-  const bg = g.cover ? `style="background-image:url('${esc(coverUrl(g.cover))}')"` : '';
-  const rows = [
-    ['Loja', `<span class="store-tag">${storeBadge(g.store)}</span>`],
-    ['Status', offline ? '<span class="pill warn">Unidade desconectada</span>' : g.extra && g.extra.incomplete ? '<span class="pill warn">Instalação incompleta: termine o download na Battle.net</span>' : g.extra && g.extra.updating ? '<span class="pill">Atualização pendente</span>' : '<span class="pill ok">Instalado</span>'],
-    ['Jogo instalado em', esc(driveLabel(g.drive))],
-    ['Aplicativo da loja', (() => {
-      const c = storeClient(g.store);
-      if (!c) return 'n/d';
-      if (!c.found) return `<span class="pill warn">${esc(c.name)} não instalado</span>${g.launch && g.launch.type === 'exe' ? ' <span style="color:var(--faint)">(o jogo abre pelo executável)</span>' : ''}`;
-      const other = c.drive && g.drive && c.drive !== g.drive;
-      return `${esc(c.name)} em ${esc(driveLabel(c.drive))}${other ? ' <span class="pill">outro disco</span>' : ''}`;
-    })()],
-    ['Tamanho', `${esc(formatBytes(g.sizeBytes))}${g.sizeMeasuredAt !== undefined && g.sizeBytes ? ' <span style="color:var(--faint)">(medido na pasta)</span>' : g.sizeMeasuredAt !== undefined ? ' <span style="color:var(--faint)">(medindo…)</span>' : ''}`],
-    ['Pasta', esc(g.installPath || 'n/d')],
-    ['Último acesso', esc(timeAgo(lastTs(g) || null))],
-    ['Tempo de jogo', g.playMinutes ? esc(hoursText(g.playMinutes)) : '<span style="color:var(--faint)">Ainda sem registro</span>'],
-    ['Aberto pela Lua', `${g.launchCount || 0} ${g.launchCount === 1 ? 'vez' : 'vezes'}`],
-  ];
-  if (g.achievements) rows.push(['Conquistas', `${g.achievements.achieved} de ${g.achievements.total} <span class="bar" style="display:block;margin-top:6px;max-width:220px"><i style="width:${((g.achievements.achieved / g.achievements.total) * 100).toFixed(1)}%"></i></span>`]);
-  if (g.extra && g.extra.version) rows.push(['Versão', esc(g.extra.version)]);
-  rows.push(['ID na loja', esc(g.storeId)]);
-
-  $('#drawerPanel').innerHTML = `
-    <div class="detail-hero"><div class="hero-bg" ${bg}></div><div class="detail-media"></div></div>
-    <button class="detail-close" data-close title="Fechar">${ICONS.close}</button>
-    <div class="detail-head"><div class="detail-cover">${coverHtml(g)}</div><div><div class="detail-title">${esc(g.title)}</div></div></div>
-    <div class="detail-body">
-      <div class="detail-actions">
-        <button class="btn primary" data-play="${esc(g.id)}" ${offline || !g.launch ? 'disabled' : ''}>${ICONS.play} Jogar</button>
-        <button class="btn" data-fav="${esc(g.id)}" title="${g.favorite ? 'Remover dos favoritos' : 'Favoritar'}">${g.favorite ? ICONS.star : ICONS.starOutline}</button>
-      </div>
-      <div class="detail-actions">
-        <button class="btn small" data-folder="${esc(g.id)}" ${offline ? 'disabled' : ''}>${ICONS.folder} Abrir pasta</button>
-        ${g.extra && g.extra.storeUrl ? `<button class="btn small" data-storepage="${esc(g.id)}">${ICONS.external} Página na loja</button>` : ''}
-        <button class="btn small ghost" data-hide="${esc(g.id)}">${ICONS.hidden} ${g.hidden ? 'Mostrar na biblioteca' : 'Ocultar'}</button>
-      </div>
-      <div class="info">${rows.map(([k, v]) => `<div class="info-row"><span class="k">${k}</span><span class="v">${v}</span></div>`).join('')}</div>
-    </div>`;
-  const drawer = $('#drawer');
-  if (!drawer.classList.contains('open')) sfx('open');
-  drawer.classList.add('open');
-  drawer.setAttribute('aria-hidden', 'false');
-  attachVideo($('#drawerPanel .detail-media'), g.id, 'detail-video');
-  setBgArt(g);
-}
-
-function closeDetail() {
-  state.openGameId = null;
-  const drawer = $('#drawer');
-  if (drawer.classList.contains('open')) sfx('close');
-  $('#drawerPanel').querySelectorAll('video').forEach((v) => { v.pause(); v.removeAttribute('src'); v.load(); });
-  drawer.classList.remove('open');
-  drawer.setAttribute('aria-hidden', 'true');
-}
+/* ---------- página do jogo (game-view.js) ---------- */
+function openDetail(id) { openGame(id); }
+function closeDetail() { if (state.section === 'game') closeGame(); }
 
 /* ---------- novidades ---------- */
 function markdownToHtml(md) {
@@ -790,6 +982,8 @@ document.addEventListener('click', async (e) => {
   if (await settingsClick(t)) return;
   if (await profileClick(t)) return;
   if (await discoverClick(t)) return;
+  if (await artEditorClick(t)) return;
+  if (await gameClick(t)) return;
 
   if (t.dataset.play) {
     e.stopPropagation();
@@ -808,7 +1002,6 @@ document.addEventListener('click', async (e) => {
   if (t.dataset.hide) {
     const g = state.library.games.find((x) => x.id === t.dataset.hide);
     await call(() => api.setFlag(g.id, { hidden: !g.hidden }), g.hidden ? 'Jogo de volta à biblioteca.' : 'Jogo ocultado. Veja na aba "Ocultos" da biblioteca.');
-    closeDetail();
     return;
   }
   if (t.dataset.folder) { await call(() => api.openFolder(t.dataset.folder)); return; }
@@ -871,12 +1064,15 @@ document.addEventListener('click', async (e) => {
 
 document.addEventListener('keydown', (e) => {
   if (!$('#auth').hidden) return;
-  if (e.target.closest && e.target.closest('.card, .col-card, .tr:not(.thead)') && e.key === 'Enter') { openDetail(e.target.closest('[data-open]').dataset.open); return; }
+  if (e.target.closest && e.target.closest('.card, .col-card, .tr:not(.thead), .tile-card, .tl-item, .ico-item') && e.key === 'Enter') { openDetail(e.target.closest('[data-open]').dataset.open); return; }
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); $('#search').focus(); $('#search').select(); }
-  if (e.key === 'Escape') { if (!$('#viewMenu').hidden) toggleViewMenu(false); else if (!$('#modal').hidden) { if (!$('#modal [data-sticky]')) closeModal(); } else closeDetail(); }
+  if (e.key === 'Escape') { if (!$('#viewMenu').hidden) toggleViewMenu(false); else if (!$('#modal').hidden) { if (!$('#modal [data-sticky]')) closeModal(); } else if (document.activeElement !== $('#search')) closeDetail(); }
   if (e.key === 'F5') { e.preventDefault(); doScan(); }
   if (e.key === 'F11') { e.preventDefault(); saveSettings({ windowMode: state.settings.windowMode === 'fullscreen' ? 'normal' : 'fullscreen' }, { quiet: true }); }
 });
+
+// botão "voltar" do mouse fecha a página do jogo
+document.addEventListener('mouseup', (e) => { if (e.button === 3 && state.section === 'game' && $('#modal').hidden) { e.preventDefault(); closeGame(); } });
 
 document.addEventListener('change', async (e) => {
   const el = e.target;
@@ -888,13 +1084,13 @@ document.addEventListener('change', async (e) => {
 
 let hoverEl = null;
 document.addEventListener('mouseover', (e) => {
-  const el = e.target.closest && e.target.closest('.card, .nav-item, .side-item, .btn, .choice, .cfg-nav button, .row:not(.head), .col-card, .tr:not(.thead), .d-card');
+  const el = e.target.closest && e.target.closest('.card, .nav-item, .side-item, .btn, .choice, .cfg-nav button, .row:not(.head), .col-card, .tr:not(.thead), .d-card, .tile-card, .tl-item, .ico-item, .gp-ic, .gp-chip');
   if (el === hoverEl) return;
   hoverEl = el;
   if (!el) return;
   sfx('hover');
   const id = el.dataset.open;
-  if (id && el.matches('.card, .row, .col-card, .tr')) setBgArt(state.library.games.find((g) => g.id === id));
+  if (id && el.matches('.card, .row, .col-card, .tr, .tile-card, .tl-item, .ico-item') && state.section !== 'game') setBgArt(state.library.games.find((g) => g.id === id));
 });
 
 let searchTimer;
@@ -902,7 +1098,7 @@ $('#search').addEventListener('input', (e) => {
   clearTimeout(searchTimer);
   searchTimer = setTimeout(() => {
     state.search = e.target.value;
-    if (state.section !== 'library') state.section = 'library';
+    if (state.section !== 'library') { state.section = 'library'; state.gameId = null; state.gameFrom = null; }
     render();
   }, 90);
 });
@@ -941,7 +1137,6 @@ function applyLibrary(lib) {
   if (!lib) return;
   state.library = { games: [], drives: [], stores: {}, warnings: [], ...lib };
   if (state.section === 'settings') { renderSidebar(); rerenderPage(); } else if (state.section === 'discover') renderSidebar(); else render();
-  if (state.openGameId && $('#drawer').classList.contains('open')) openDetail(state.openGameId);
 }
 
 /* ---------- início ---------- */
@@ -969,8 +1164,10 @@ function applyLibrary(lib) {
       const g = state.library.games.find((x) => x.id === started[0]);
       if (g && state.settings.gameQuiet) toast(`Bom jogo! ${g.title} está aberto: a Lua vai ficar quietinha.`);
     }
-    if (state.section === 'settings') rerenderPage(); else if (state.section === 'library') render();
+    if (state.section === 'settings') rerenderPage(); else if (state.section === 'library' || state.section === 'game') render(); else renderNowPlaying();
+    if (state.section === 'game' && state.gameId && started.concat(ids).includes(state.gameId)) loadGameStats(state.gameId);
   });
+  if (api.onRunningSince) api.onRunningSince((since) => { state.runningSince = since || {}; renderNowPlaying(); });
   api.onSettingsChanged((s) => { state.settings = s; applyAppearance(); render(); });
   api.onDisplays((list) => {
     const before = cfg.displays.length;
@@ -979,7 +1176,8 @@ function applyLibrary(lib) {
     if (state.section === 'settings' && cfg.tab === 'geral') rerenderPage();
   });
   if (api.onAccount) api.onAccount(onAccountChanged);
-  const [info, settings, lib, running, accounts] = await Promise.all([api.getInfo(), api.getSettings(), api.getLibrary(), api.getRunning(), api.getAccounts ? api.getAccounts() : null]);
+  const [info, settings, lib, running, accounts, since] = await Promise.all([api.getInfo(), api.getSettings(), api.getLibrary(), api.getRunning(), api.getAccounts ? api.getAccounts() : null, api.getRunningSince ? api.getRunningSince().catch(() => ({})) : {}]);
+  state.runningSince = since || {};
   state.info = info;
   state.settings = settings;
   state.running = running || [];

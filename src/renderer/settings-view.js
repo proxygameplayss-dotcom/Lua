@@ -207,6 +207,7 @@ function pageLook() {
           <div class="phases">${phases}</div></div></div>
     </div>
     ${libraryLookHtml()}
+    ${backdropLookHtml()}
     <div class="panel"><h3>Efeitos</h3>
       ${slider('transparency', 'Transparência', 'Deixa os painéis translúcidos, mostrando o fundo atrás deles.')}
       ${slider('blur', 'Desfoque', 'Quanto o fundo fica embaçado atrás dos painéis e das capas.')}
@@ -235,6 +236,31 @@ function libraryLookHtml() {
       ${sw('libCaption', 'Nome e horas embaixo da capa', 'Desligado, fica só a capa (o nome aparece ao passar o mouse).')}
       ${sw('libStoreBadge', 'Indicador da loja na capa', 'Uma etiqueta pequena com o ícone e o nome da loja de origem.')}
       ${sw('libHero', 'Destaque "Continue jogando"', 'O último jogo aberto aparece grande no topo da biblioteca.')}
+    </div>
+    <div class="panel"><h3>Página do jogo</h3>
+      <div class="setting"><div class="txt"><div class="t">Fundo</div><div class="d">O que aparece atrás do jogo na página dele. Vídeo só com "Fundos animados em vídeo" ligado em Desempenho (como no perfil Cinemático).</div></div>
+        <div class="segmented">${GAME_BG.map(([v, l]) => `<button class="${(s.gameBg || 'auto') === v ? 'active' : ''}" data-gamebg="${v}">${l}</button>`).join('')}</div></div>
+      ${s.gameBg === 'video' && !s.fxVideo ? '<div class="note">Os vídeos estão desligados em Desempenho, então a Lua mostra a arte por enquanto.</div>' : ''}
+    </div>`;
+}
+
+const GAME_BG = [['auto', 'Automático'], ['art', 'Arte'], ['color', 'Cor da arte'], ['video', 'Vídeo']];
+const SKY_FX = [
+  ['ceu', 'Céu estrelado', 'Estrelas em camadas, nebulosas lentas e estrelas cadentes', '<svg viewBox="0 0 24 24"><path d="M5 5.5a1 1 0 1 1 0 2 1 1 0 0 1 0-2Zm13 2a1.3 1.3 0 1 1 0 2.6 1.3 1.3 0 0 1 0-2.6ZM9 15a.9.9 0 1 1 0 1.8A.9.9 0 0 1 9 15Zm10.5 4.5a.8.8 0 1 1 0 1.6.8.8 0 0 1 0-1.6ZM21 3 9.5 10.5l.8 1.2L21.7 4.3 21 3Zm-8.5 9.2a1.7 1.7 0 1 1 0 3.4 1.7 1.7 0 0 1 0-3.4Z"/></svg>'],
+  ['aurora', 'Aurora', 'Faixas de luz ondulando devagar no alto', '<svg viewBox="0 0 24 24"><path d="M2 9c3-3 6-3 9 0s6 3 11-1v3c-5 4-8 4-11 1s-6-3-9 0V9Zm0 6c3-3 6-3 9 0s6 3 11-1v2.5c-5 4-8 4-11 1s-6-3-9 0V15Z"/></svg>'],
+  ['constelacoes', 'Constelações', 'Pontos que flutuam e se ligam', '<svg viewBox="0 0 24 24"><path d="M5 4a2 2 0 1 1 0 4 2 2 0 0 1 0-4Zm13 3a2 2 0 1 1 0 4 2 2 0 0 1 0-4ZM10 15a2 2 0 1 1 0 4 2 2 0 0 1 0-4Zm9 2a1.6 1.6 0 1 1 0 3.2 1.6 1.6 0 0 1 0-3.2ZM6.8 6.4l9.4 2.2-.3 1.2-9.4-2.2.3-1.2Zm-.7 1.4 3.6 7.6-1.1.5-3.6-7.6 1.1-.5Zm11.2 2.8-6.1 5.3-.8-.9 6.1-5.3.8.9Zm-5.4 5.8 5.6 1.3-.3 1.2-5.6-1.3.3-1.2Z"/></svg>'],
+  ['calmo', 'Calmo', 'Só estrelas piscando, o mais leve', '<svg viewBox="0 0 24 24"><path d="M14.5 3A8.5 8.5 0 1 0 21 16.4 7 7 0 0 1 14.5 3ZM6 5a1 1 0 1 1 0 2 1 1 0 0 1 0-2Zm14-1a.8.8 0 1 1 0 1.6.8.8 0 0 1 0-1.6Z"/></svg>'],
+];
+
+/** Fundo do aplicativo: o céu animado e a rolagem. */
+function backdropLookHtml() {
+  const s = state.settings;
+  const cur = s.skyFx || 'ceu';
+  const cards = SKY_FX.map(([id, name, desc, icon]) => `<button class="choice sky-card ${cur === id ? 'active' : ''}" data-skyfx="${id}">${check}<span class="big-ic">${icon}</span><div class="ct"><b>${name}</b><small style="white-space:normal">${desc}</small></div></button>`).join('');
+  return `<div class="panel"><h3>Fundo do aplicativo</h3>
+      <div class="choices sky">${cards}</div>
+      ${s.fxAnim === false ? '<div class="note">As animações estão desligadas em Desempenho: o fundo aparece parado.</div>' : ''}
+      ${sw('smoothScroll', 'Rolagem suave', 'A roda do mouse desliza com suavidade em vez de pular de uma vez.')}
     </div>`;
 }
 
@@ -437,6 +463,8 @@ async function settingsClick(t) {
   if (t.dataset.font) { sfx('click'); await saveSettings({ font: t.dataset.font }); return true; }
   if (t.dataset.resetColor) { sfx('click'); await saveSettings({ [t.dataset.resetColor]: '' }); return true; }
   if (t.dataset.preset) { sfx('click'); await saveSettings({ perfPreset: t.dataset.preset }); return true; }
+  if (t.dataset.gamebg) { sfx('click'); await saveSettings({ gameBg: t.dataset.gamebg }); return true; }
+  if (t.dataset.skyfx) { sfx('click'); await saveSettings({ skyFx: t.dataset.skyfx }); return true; }
   if (t.dataset.fps !== undefined) { sfx('click'); await saveSettings({ uiFps: Number(t.dataset.fps) }); return true; }
   if (t.dataset.pack) { await saveSettings({ soundPack: t.dataset.pack }); LuaSound.preview(t.dataset.pack, 'success'); return true; }
   if (t.dataset.previewSfx) { LuaSound.preview((state.settings.sfxMap || {})[t.dataset.previewSfx] || state.settings.soundPack, t.dataset.previewSfx, true); return true; }

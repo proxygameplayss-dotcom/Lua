@@ -8,7 +8,8 @@ const { quickDriveSignature } = require('./scanners/drives');
 const { readSteamStats } = require('./scanners/steamstats');
 const { launchGame } = require('./launcher');
 const { findMissingCovers } = require('./covers');
-const { dirSize } = require('./lib/fsutil');
+const { dirSizeInfo } = require('./lib/fsutil');
+const artwork = require('./artwork');
 const { createUpdater, RELEASES_URL } = require('./updater');
 const { extractSection, compareVersions } = require('./changelog');
 const { readHardware } = require('./system');
@@ -36,6 +37,10 @@ if (!app.requestSingleInstanceLock()) {
   let trayHintShown = false;
   let quitting = false;
   let gaming = [];
+  let gamingSince = {};
+  let tracker = null;
+  let measuring = false;
+  let imagesWin = null;
   let lastDriveCheck = 0;
   let boundsTimer = null;
   let discover = null;
@@ -193,11 +198,23 @@ if (!app.requestSingleInstanceLock()) {
   }
 
   /* ---------- biblioteca ---------- */
-  async function computeMissingSizes() {
-    const pending = store.gamesToMeasure();
-    for (const g of pending) {
-      const bytes = await dirSize(g.installPath, { timeoutMs: 180000 });
-      if (bytes) { store.setSize(g.installPath, bytes); broadcastLibrary(); }
+  /** Mede a pasta de cada jogo (o tamanho real no disco vale mais que o informado pela loja). */
+  async function computeMissingSizes(only = null) {
+    if (measuring && !only) return;
+    if (!only) measuring = true;
+    try {
+      const pending = only ? [only] : store.gamesToMeasure();
+      const done = new Set();
+      for (const g of pending) {
+        if (done.has(g.installPath)) continue;
+        done.add(g.installPath);
+        // durante o jogo, a medição espera para não pesar no disco
+        while (!only && gaming.length && settings().gameQuiet) await new Promise((r) => setTimeout(r, 30000));
+        const info = await dirSizeInfo(g.installPath, { timeoutMs: 300000 });
+        if (info && info.bytes > 0) { store.setSize(g.installPath, info.bytes, { partial: info.denied > 0 }); broadcastLibrary(); }
+      }
+    } finally {
+      if (!only) measuring = false;
     }
   }
 
@@ -240,8 +257,8 @@ if (!app.requestSingleInstanceLock()) {
     const gb = (b) => (b ? `${(b / 1024 ** 3).toFixed(2)} GB` : 'sem tamanho');
     lines.push('Jogos:');
     for (const g of games.sort((a, b) => a.store.localeCompare(b.store) || a.title.localeCompare(b.title))) {
-      const how = g.sizeMeasuredAt !== undefined ? 'medido' : 'loja';
-      lines.push(`  [${g.store}] ${g.title} | ${g.installPath || '?'} | ${gb(g.sizeBytes)} (${how}) | ${g.launch ? g.launch.type : 'sem início'}${g.available === false ? ' | DESCONECTADO' : ''}${g.extra && g.extra.state ? ` | ${g.extra.state}` : ''}${g.extra && g.extra.incomplete ? ' | INCOMPLETO' : ''}`);
+      const how = g.sizeMeasuredAt ? `medido${(store.data.sizes[g.installPath] || {}).partial ? ', parcial' : ''}${g.storeSize ? `, loja ${gb(g.storeSize)}` : ''}` : 'loja';
+      lines.push(`  [${g.store}] ${g.title} | ${g.installPath || '?'} | ${gb(g.sizeBytes)} (${how}) | ${g.launch ? g.launch.type : 'sem início'}${g.available === false ? ' | DESCONECTADO' : ''}${g.extra && g.extra.state ? ` | ${g.extra.state}` : ''}${g.extra && g.extra.incomplete ? ' | INCOMPLETO' : ''}${g.extra && g.extra.registeredPath ? ` | pasta registrada: ${g.extra.registeredPath}` : ''}${g.extra && g.extra.noGameFiles ? ' | SEM .build.info' : ''}`);
     }
     return lines.join('\n');
   }
@@ -369,6 +386,134 @@ if (!app.requestSingleInstanceLock()) {
       await launchGame(g, shell);
       store.recordLaunch(id);
       broadcastLibrary();
+      // olha logo os programas abertos, para o "Jogando agora" aparecer rápido
+      if (tracker) for (const ms of [8000, 20000, 40000]) setTimeout(() => tracker.tick().catch(() => {}), ms);
+      return true;
+    });
+    ipcMain.handle('game:stats', (_e, id) => { findGame(id); return store.gameStats(id); });
+    ipcMain.handle('game:since', () => gamingSince);
+    ipcMain.handle('game:remeasure', async (_e, id) => {
+      const g = findGame(id);
+      if (!g.installPath || !fs.existsSync(g.installPath)) throw new Error('A pasta do jogo não foi encontrada.');
+      await computeMissingSizes(g);
+      return store.snapshot().games.find((x) => x.id === id) || null;
+    });
+    ipcMain.handle('game:pickFolder', async (_e, id) => {
+      const g = findGame(id);
+      const r = await dialog.showOpenDialog(win, { title: `Pasta de ${g.title}`, defaultPath: g.installPath && fs.existsSync(g.installPath) ? g.installPath : undefined, properties: ['openDirectory'] });
+      if (r.canceled || !r.filePaths[0]) return null;
+      store.setGamePath(id, r.filePaths[0]);
+      broadcastLibrary();
+      computeMissingSizes(store.data.games[id]).catch(() => {});
+      return true;
+    });
+
+    /* ---------- jogos adicionados à mão ---------- */
+    ipcMain.handle('manual:pickExe', async () => {
+      const r = await dialog.showOpenDialog(win, { title: 'Executável do jogo', properties: ['openFile'], filters: [{ name: 'Programas', extensions: ['exe'] }] });
+      if (r.canceled || !r.filePaths[0]) return null;
+      const exe = r.filePaths[0];
+      const folder = path.basename(path.dirname(exe));
+      const file = path.basename(exe, path.extname(exe));
+      const generic = /^(bin|binaries|win64|win32|x64|x86|x86_64|game|_retail_)$/i.test(folder);
+      const guess = (generic ? path.basename(path.dirname(path.dirname(exe))) : folder) || file;
+      return { exe, title: guess.replace(/[_.]+/g, ' ').replace(/\s+/g, ' ').trim() };
+    });
+    ipcMain.handle('manual:add', async (_e, input) => {
+      const exe = input && input.exe;
+      if (typeof exe !== 'string' || !/\.exe$/i.test(exe) || !fs.existsSync(exe)) throw new Error('Escolha o executável do jogo (.exe).');
+      const g = store.addManualGame({ title: input.title, exe, args: input.args || '' });
+      broadcastLibrary();
+      computeMissingSizes(g).catch(() => {});
+      (async () => { await extractIcons().catch(() => {}); await findCovers().catch(() => {}); })();
+      return g.id;
+    });
+    ipcMain.handle('manual:edit', (_e, id, patch) => {
+      if (patch && patch.exe && !fs.existsSync(patch.exe)) throw new Error('Executável não encontrado.');
+      store.editManualGame(id, patch || {});
+      broadcastLibrary();
+      return true;
+    });
+    ipcMain.handle('manual:remove', (_e, id) => {
+      for (const f of store.removeManualGame(id)) if (ownedArt(f)) fs.rmSync(f, { force: true });
+      broadcastLibrary();
+      return true;
+    });
+
+    /* ---------- artes personalizadas ---------- */
+    const artDir = () => path.join(app.getPath('userData'), 'artes');
+    const ownedArt = (f) => typeof f === 'string' && f.startsWith(artDir() + path.sep);
+    const artKind = (k) => { if (!artwork.KINDS.includes(k)) throw new Error('Tipo de arte inválido.'); return k; };
+    ipcMain.handle('art:candidates', async (_e, id, kind) => artwork.artCandidates(findGame(id), artKind(kind), (u, o) => net.fetch(u, o)));
+    ipcMain.handle('art:fetch', (_e, url) => artwork.fetchImage(url, (u, o) => net.fetch(u, o)));
+    ipcMain.handle('art:pickFile', async () => {
+      const r = await dialog.showOpenDialog(win, { title: 'Escolher imagem', properties: ['openFile'], filters: [{ name: 'Imagens', extensions: [...IMAGE_EXT, 'avif'] }] });
+      if (r.canceled || !r.filePaths[0]) return null;
+      const src = r.filePaths[0];
+      if (fs.statSync(src).size > 25 * 1024 * 1024) throw new Error('A imagem passa de 25 MB. Escolha uma menor.');
+      return artwork.toDataUrl(fs.readFileSync(src));
+    });
+    /** A arte atual (personalizada) como data URL, para editar de novo. */
+    ipcMain.handle('art:current', (_e, id, kind) => {
+      const a = (store.data.customArt[id] || {})[artKind(kind)];
+      if (!a || !ownedArt(a.file) || !fs.existsSync(a.file)) return null;
+      return artwork.toDataUrl(fs.readFileSync(a.file));
+    });
+    ipcMain.handle('art:save', (_e, id, kind, dataUrl) => {
+      const g = findGame(id);
+      artKind(kind);
+      const m = /^data:image\/(jpeg|png|webp);base64,([A-Za-z0-9+/=]+)$/.exec(String(dataUrl || ''));
+      if (!m) throw new Error('Imagem inválida.');
+      const buf = Buffer.from(m[2], 'base64');
+      if (!artwork.sniffMime(buf) || buf.length > 25 * 1024 * 1024) throw new Error('Imagem inválida.');
+      fs.mkdirSync(artDir(), { recursive: true });
+      const safe = g.id.replace(/[^a-z0-9_-]+/gi, '_').slice(0, 60);
+      const file = path.join(artDir(), `${safe}-${kind}-${Date.now()}.${m[1] === 'jpeg' ? 'jpg' : m[1]}`);
+      fs.writeFileSync(file, buf);
+      const old = store.setCustomArt(id, kind, file);
+      if (ownedArt(old) && old !== file) fs.rmSync(old, { force: true });
+      broadcastLibrary();
+      return file;
+    });
+    ipcMain.handle('art:reset', (_e, id, kind) => {
+      const old = store.removeCustomArt(id, artKind(kind));
+      if (ownedArt(old)) fs.rmSync(old, { force: true });
+      broadcastLibrary();
+      return true;
+    });
+    /**
+     * Google Imagens numa janela da Lua: clique com o botão direito numa imagem
+     * e escolha "Usar esta imagem na Lua". A imagem volta para o editor.
+     */
+    ipcMain.handle('art:google', (_e, id, kind) => {
+      const g = findGame(id);
+      artKind(kind);
+      const label = { poster: 'pôster', banner: 'banner', background: 'fundo' }[kind];
+      if (imagesWin && !imagesWin.isDestroyed()) imagesWin.close();
+      imagesWin = new BrowserWindow({
+        parent: win, width: 1100, height: 780, minWidth: 640, minHeight: 480, autoHideMenuBar: true, backgroundColor: '#101114',
+        title: `Google Imagens: clique com o botão direito numa imagem e escolha "Usar como ${label}"`,
+        webPreferences: { sandbox: true, contextIsolation: true, nodeIntegration: false, partition: 'persist:lua-imagens', spellcheck: false },
+      });
+      const w = imagesWin;
+      w.on('page-title-updated', (e) => e.preventDefault());
+      w.webContents.setWindowOpenHandler(({ url }) => {
+        if (/^https:\/\/(www\.)?google\.[a-z.]+\//i.test(url)) w.loadURL(url);
+        return { action: 'deny' };
+      });
+      w.webContents.on('will-navigate', (e, url) => { if (!/^https:\/\//i.test(url)) e.preventDefault(); });
+      w.webContents.on('context-menu', (_ev, params) => {
+        const src = params.mediaType === 'image' ? params.srcURL : '';
+        const items = [];
+        if (src && (/^https:\/\//i.test(src) || /^data:image\//i.test(src))) {
+          items.push({ label: `Usar como ${label} na Lua`, click: () => { send('art:picked', { id, kind, url: src }); if (!w.isDestroyed()) w.close(); if (win) win.focus(); } });
+          items.push({ type: 'separator' });
+        }
+        items.push({ label: 'Voltar', enabled: w.webContents.navigationHistory ? w.webContents.navigationHistory.canGoBack() : true, click: () => { try { w.webContents.navigationHistory.goBack(); } catch { /* sem histórico */ } } });
+        items.push({ label: 'Fechar', click: () => w.close() });
+        Menu.buildFromTemplate(items).popup({ window: w });
+      });
+      w.loadURL(artwork.googleImagesUrl(g.title, kind));
       return true;
     });
     ipcMain.handle('game:openFolder', async (_e, id) => {
@@ -595,19 +740,31 @@ if (!app.requestSingleInstanceLock()) {
     });
     screen.on('display-metrics-changed', notifyDisplays);
 
-    const tracker = createPlayTracker({
+    tracker = createPlayTracker({
       getGames: () => Object.values(store.data.games),
       onTick: ({ running, credit }) => {
-        for (const [id, secs] of credit) store.addPlaytime(id, secs);
+        const now = Date.now();
+        for (const [id, secs] of credit) store.addPlaytime(id, secs, now);
+        // sessões: começo quando o jogo aparece, fim quando some
+        for (const id of running) if (!gamingSince[id]) gamingSince[id] = now - 30000;
+        for (const id of Object.keys(gamingSince)) {
+          if (!running.includes(id)) { store.recordSession(id, gamingSince[id], now); delete gamingSince[id]; }
+        }
         const changed = running.join() !== gaming.join();
         gaming = running;
-        if (changed) send('game:running', running);
+        if (changed) { send('game:since', gamingSince); send('game:running', running); }
         if (credit.length || changed) broadcastLibrary();
       },
     });
     tracker.start();
   });
 
-  app.on('before-quit', () => { quitting = true; if (store) store.flush(); });
+  app.on('before-quit', () => {
+    quitting = true;
+    if (store) {
+      for (const [id, since] of Object.entries(gamingSince)) store.recordSession(id, since, Date.now());
+      store.flush();
+    }
+  });
   app.on('window-all-closed', () => app.quit());
 }
