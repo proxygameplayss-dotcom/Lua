@@ -389,26 +389,6 @@ const stars = (() => {
   };
 })();
 
-/* ---------- vídeo de fundo (trailer da Steam) ---------- */
-const videoCache = new Map();
-async function attachVideo(container, gameId, cls) {
-  if (!container || !state.settings.fxVideo) return;
-  let url = videoCache.get(gameId);
-  if (url === undefined) {
-    url = await api.getVideo(gameId).catch(() => null);
-    videoCache.set(gameId, url || null);
-  }
-  if (!url || !container.isConnected || container.querySelector('video')) return;
-  const v = document.createElement('video');
-  v.className = cls; v.muted = true; v.loop = true; v.playsInline = true; v.preload = 'auto';
-  v.dataset.want = '1';
-  v.src = url;
-  v.addEventListener('playing', () => v.classList.add('on'), { once: true });
-  v.addEventListener('error', () => v.remove(), { once: true });
-  container.appendChild(v);
-  if (!document.body.classList.contains('gaming')) v.play().catch(() => {});
-}
-
 /* ---------- utilitários ---------- */
 const $ = (sel) => document.querySelector(sel);
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -494,23 +474,10 @@ function coverHtml(game) {
   return `<img loading="${lazy()}" decoding="async" alt="" src="${esc(coverUrl(game.cover))}" data-fallbacks="${esc(JSON.stringify(fallbacks))}" data-gid="${esc(game.id)}" />`;
 }
 
-/** Appid da Steam do jogo (próprio, ou da capa encontrada na Steam). */
-function steamAppId(g) {
-  if (g.store === 'steam') return g.storeId;
-  const m = /\/apps\/(\d+)\//.exec(g.cover || '');
-  return m ? m[1] : null;
-}
-
-/** Arte deitada (banner): o cabeçalho da Steam quando existe; senão, a capa sobre um fundo desfocado. */
 function bannerHtml(g) {
   if (g.banner) {
     const fallbacks = [g.cover, ...(g.coverFallbacks || [])].filter(Boolean).map(coverUrl);
     return `<img class="ban-img" loading="${lazy()}" decoding="async" alt="" src="${esc(coverUrl(g.banner))}" data-fallbacks="${esc(JSON.stringify(fallbacks))}" data-gid="${esc(g.id)}" />`;
-  }
-  const id = steamAppId(g);
-  if (id) {
-    const fallbacks = [`https://cdn.cloudflare.steamstatic.com/steam/apps/${id}/header.jpg`, ...[g.cover, ...(g.coverFallbacks || [])].filter(Boolean).map(coverUrl)];
-    return `<img class="ban-img" loading="${lazy()}" decoding="async" alt="" src="https://shared.cloudflare.steamstatic.com/store_item_assets/steam/apps/${esc(id)}/header.jpg" data-fallbacks="${esc(JSON.stringify(fallbacks))}" data-gid="${esc(g.id)}" />`;
   }
   const bg = g.cover ? `style="background-image:url('${esc(coverUrl(g.cover))}')"` : '';
   return `<div class="ban-fb"><div class="ban-blur" ${bg}></div><div class="ban-cover">${coverHtml(g)}</div><div class="ban-name">${esc(g.title)}</div></div>`;
@@ -718,8 +685,6 @@ function renderLibrary(view) {
     html += gamesHtml(games, mode === 'shelves' ? 'posters' : mode);
   }
   view.innerHTML = html;
-  const heroBg = view.querySelector('.hero[data-gid]');
-  if (heroBg) attachVideo(heroBg.querySelector('.hero-media'), heroBg.dataset.gid, 'hero-video');
 }
 
 function gamesHtml(games, mode) {
@@ -1177,7 +1142,14 @@ async function doScan() {
 
 function applyLibrary(lib) {
   if (!lib) return;
-  state.library = { games: [], drives: [], stores: {}, warnings: [], ...lib };
+  // Versões anteriores podiam deixar links remotos entre as artes locais.
+  const local = (src) => src && !/^(?:https?:|\/\/)/i.test(src);
+  const games = (lib.games || []).map((g) => {
+    const [cover, ...coverFallbacks] = [g.cover, ...(g.coverFallbacks || [])].filter(local);
+    return { ...g, cover, coverFallbacks, banner: local(g.banner) ? g.banner : null,
+      background: local(g.background) ? g.background : null, originalCover: local(g.originalCover) ? g.originalCover : null };
+  });
+  state.library = { drives: [], stores: {}, warnings: [], ...lib, games };
   if (state.section === 'settings') { renderSidebar(); rerenderPage(); } else if (state.section === 'discover') renderSidebar(); else render();
 }
 

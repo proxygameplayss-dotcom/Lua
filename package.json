@@ -1,7 +1,7 @@
 {
   "name": "lua",
   "productName": "Lua",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Lua. Sua biblioteca local de jogos da Steam, Epic Games, GOG, Battle.net, Xbox e visual novels Ren’Py.",
   "main": "src/main/main.js",
   "author": "proxygameplayss-dotcom",
@@ -13,6 +13,7 @@
   "private": true,
   "scripts": {
     "start": "electron .",
+    "prepare:selene": "node scripts/selene-runtime.js",
     "test": "node --test \"test/**/*.test.js\"",
     "dist": "electron-builder --win --publish never",
     "release-notes": "node scripts/release-notes.js"
@@ -32,6 +33,14 @@
       "output": "dist",
       "buildResources": "build"
     },
+    "beforePack": "./scripts/selene-runtime.js",
+    "extraResources": [
+      {
+        "from": "out/selene",
+        "to": "selene",
+        "filter": ["selene.gguf", "llama-completion.exe", "llama-completion-impl.dll", "llama-common.dll", "llama.dll", "ggml.dll", "ggml-base.dll", "ggml-cpu-*.dll", "mtmd.dll", "libomp.dll", "*LICENSE*"]
+      }
+    ],
     "files": [
       "src/**/*",
       "package.json",

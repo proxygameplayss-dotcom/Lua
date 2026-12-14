@@ -238,13 +238,12 @@ function libraryLookHtml() {
       ${sw('libHero', 'Destaque "Continue jogando"', 'O último jogo aberto aparece grande no topo da biblioteca.')}
     </div>
     <div class="panel"><h3>Página do jogo</h3>
-      <div class="setting"><div class="txt"><div class="t">Fundo</div><div class="d">O que aparece atrás do jogo na página dele. Vídeo só com "Fundos animados em vídeo" ligado em Desempenho (como no perfil Cinemático).</div></div>
-        <div class="segmented">${GAME_BG.map(([v, l]) => `<button class="${(s.gameBg || 'auto') === v ? 'active' : ''}" data-gamebg="${v}">${l}</button>`).join('')}</div></div>
-      ${s.gameBg === 'video' && !s.fxVideo ? '<div class="note">Os vídeos estão desligados em Desempenho, então a Lua mostra a arte por enquanto.</div>' : ''}
+      <div class="setting"><div class="txt"><div class="t">Fundo</div><div class="d">O que aparece atrás do jogo na página dele.</div></div>
+        <div class="segmented">${GAME_BG.map(([v, l]) => `<button class="${(s.gameBg === 'video' ? 'auto' : s.gameBg || 'auto') === v ? 'active' : ''}" data-gamebg="${v}">${l}</button>`).join('')}</div></div>
     </div>`;
 }
 
-const GAME_BG = [['auto', 'Automático'], ['art', 'Arte'], ['color', 'Cor da arte'], ['video', 'Vídeo']];
+const GAME_BG = [['auto', 'Automático'], ['art', 'Arte'], ['color', 'Cor da arte']];
 const SKY_FX = [
   ['ceu', 'Céu estrelado', 'Estrelas em camadas, nebulosas lentas e estrelas cadentes', '<svg viewBox="0 0 24 24"><path d="M5 5.5a1 1 0 1 1 0 2 1 1 0 0 1 0-2Zm13 2a1.3 1.3 0 1 1 0 2.6 1.3 1.3 0 0 1 0-2.6ZM9 15a.9.9 0 1 1 0 1.8A.9.9 0 0 1 9 15Zm10.5 4.5a.8.8 0 1 1 0 1.6.8.8 0 0 1 0-1.6ZM21 3 9.5 10.5l.8 1.2L21.7 4.3 21 3Zm-8.5 9.2a1.7 1.7 0 1 1 0 3.4 1.7 1.7 0 0 1 0-3.4Z"/></svg>'],
   ['aurora', 'Aurora', 'Faixas de luz ondulando devagar no alto', '<svg viewBox="0 0 24 24"><path d="M2 9c3-3 6-3 9 0s6 3 11-1v3c-5 4-8 4-11 1s-6-3-9 0V9Zm0 6c3-3 6-3 9 0s6 3 11-1v2.5c-5 4-8 4-11 1s-6-3-9 0V15Z"/></svg>'],
@@ -297,7 +296,7 @@ function pagePerf() {
   const presets = [
     ['leve', 'Leve', 'Para PCs mais simples. Sem desfoque nem animações, interface a 30 FPS.', CI.feather],
     ['equilibrado', 'Equilibrado', 'O jeito recomendado: bonito e leve ao mesmo tempo.', CI.balance],
-    ['cinematico', 'Cinemático', 'Tudo ligado, com trailers em vídeo e sem limite de FPS.', CI.film],
+    ['cinematico', 'Cinemático', 'Todos os efeitos ligados e sem limite de FPS.', CI.film],
   ];
   const fps = [[30, '30'], [60, '60'], [120, '120'], [0, 'Sem limite']];
   const playing = (state.running || []).map((id) => state.library.games.find((g) => g.id === id)).filter(Boolean);
@@ -310,9 +309,8 @@ function pagePerf() {
       ${sw('fxBlur', 'Desfoques e transparências', 'Vidro fosco nos painéis e fundos embaçados.')}
       ${sw('fxAnim', 'Animações da interface', 'Transições, brilhos, estrelas e entradas suaves.')}
       ${sw('fxDynBg', 'Fundos dinâmicos dos jogos', 'A arte do jogo em destaque aparece no fundo do aplicativo.')}
-      ${sw('fxVideo', 'Fundos animados em vídeo', 'Trailer curto e sem som atrás do jogo, quando a Steam tiver.')}
       ${sw('fxLazy', 'Carregar imagens sob demanda', 'Só carrega as capas que estão aparecendo na tela. Usa menos memória.')}
-      ${sw('gameQuiet', 'Reduzir atividades durante o jogo', 'Pausa animações, vídeos e música e olha os discos com menos frequência enquanto um jogo está aberto.', playing.length ? ` <span class="pill ok">Jogando: ${esc(playing.map((g) => g.title).join(', '))}</span>` : '')}
+      ${sw('gameQuiet', 'Reduzir atividades durante o jogo', 'Pausa animações e música e olha os discos com menos frequência enquanto um jogo está aberto.', playing.length ? ` <span class="pill ok">Jogando: ${esc(playing.map((g) => g.title).join(', '))}</span>` : '')}
       <div class="setting"><div class="txt"><div class="t">Limite de FPS na interface</div><div class="d">Quadros por segundo das animações contínuas da Lua (estrelas e efeitos). Menos FPS, menos uso do processador.</div></div>
         <div class="segmented">${fps.map(([v, l]) => `<button class="${s.uiFps === v ? 'active' : ''}" data-fps="${v}">${l}</button>`).join('')}</div></div>
     </div>`;
@@ -429,16 +427,7 @@ function diagnosticsHtml(result) {
 
 /* ---------- Sobre ---------- */
 function pageAbout() {
-  const u = state.update || {};
   const v = state.info.version;
-  let icon = CI.download; let cls = ''; let title = 'Procurar nova versão'; let sub = 'Veja se já saiu uma versão mais nova da Lua.'; let btn = `<button class="btn primary" data-action="check-update">${CI.refresh} Procurar nova versão</button>`; let bar = '';
-  if (u.state === 'checking') { icon = CI.refresh; cls = 'spin'; title = 'Procurando…'; sub = 'Conversando com o GitHub.'; btn = '<button class="btn primary" disabled>Procurando…</button>'; }
-  if (u.state === 'up-to-date') { icon = CI.check; cls = 'ok'; title = 'Você está na versão mais recente'; sub = u.checkedAt ? `Verificado ${timeAgo(u.checkedAt)}.` : 'Tudo em dia.'; btn = `<button class="btn" data-action="check-update">${CI.refresh} Procurar de novo</button>`; }
-  if (u.state === 'downloading') { title = `Baixando a versão ${esc(u.version || '')}`; sub = `${u.percent || 0}% concluído. Você pode continuar usando a Lua.`; btn = ''; bar = `<div class="bar"><i style="width:${u.percent || 0}%"></i></div>`; }
-  if (u.state === 'ready') { icon = CI.sparkle; cls = 'ok'; title = `Versão ${esc(u.version)} pronta`; sub = 'Reinicie para instalar. Leva poucos segundos.'; btn = '<button class="btn primary" data-action="install-update">Reiniciar e atualizar</button>'; }
-  if (u.state === 'available-portable') { icon = CI.sparkle; title = `Versão ${esc(u.version)} disponível`; sub = 'Na versão portátil, baixe o novo arquivo pelo GitHub.'; btn = `<button class="btn primary" data-action="releases">${CI.download} Baixar</button>`; }
-  if (u.state === 'error') { title = 'Não foi possível verificar'; sub = u.message || 'Tente de novo em alguns minutos.'; btn = `<button class="btn" data-action="check-update">${CI.refresh} Tentar de novo</button>`; }
-  if (u.state === 'dev') { sub = u.message || ''; }
   return `<div class="panel about">
       <img class="about-moon float-anim" src="assets/icon.svg" alt="Lua" />
       <h2>Lua.</h2>
@@ -447,9 +436,7 @@ function pageAbout() {
       <div class="actions"><button class="btn" data-action="whats-new">${CI.sparkle} Novidades da versão</button></div>
     </div>
     <div class="panel"><h3>Atualizações</h3>
-      <div class="upd"><div class="uic ${cls}">${icon}</div><div class="txt"><b>${title}</b><span>${esc(sub)}</span>${bar}</div>${btn}</div>
-      ${sw('autoUpdate', 'Atualizações automáticas', 'Procura e baixa novas versões sozinha (a cada seis horas) e instala ao fechar a Lua.')}
-      <div class="setting"><div class="txt"><div class="t">Todas as versões</div><div class="d">Notas de cada atualização e instaladores no GitHub.</div></div><button class="btn small ghost" data-action="releases">${CI.external} GitHub</button></div>
+      <div class="setting"><div class="txt"><div class="t">Todas as versões</div><div class="d">Consulte as versões e os instaladores no navegador externo.</div></div><button class="btn small ghost" data-action="releases">${CI.external} GitHub</button></div>
     </div>
     <div class="credits">Electron ${esc(state.info.electron || '')} · Chromium ${esc(state.info.chrome || '')} · Sons dos pacotes vindos do Vault</div>`;
 }

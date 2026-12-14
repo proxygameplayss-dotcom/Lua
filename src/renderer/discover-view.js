@@ -1,9 +1,5 @@
 'use strict';
-/*
- * Descobrir: jogos em alta na Steam, Epic Games, GOG e Battle.net e as
- * sugestões da Lua (recomendador leve que roda no computador).
- * Usa as funções e o estado de app.js.
- */
+// Recomendações locais com base nas preferências da conta.
 
 const DI = {
   heart: '<svg viewBox="0 0 24 24"><path d="M12 21s-7.5-4.6-9.6-9.3C1 8.4 3 4.5 6.7 4.5c2.1 0 3.6 1.2 5.3 3.1 1.7-1.9 3.2-3.1 5.3-3.1C21 4.5 23 8.4 21.6 11.7 19.5 16.4 12 21 12 21Z"/></svg>',
@@ -49,6 +45,10 @@ const fmtDay = (ts) => new Date(ts).toLocaleDateString('pt-BR', { day: '2-digit'
 
 function artHtml(item, cls = '') {
   const imgs = (item.images || []).filter(Boolean);
+  if (item.offline) {
+    const hue = hash(item.title) % 360;
+    return `<div class="art-ph local-art" style="--h:${hue};--angle:${hue % 50 - 25}deg"><span>${esc(item.title)}</span></div>`;
+  }
   if (!imgs.length) return `<div class="art-ph ${cls}">${esc(item.title)}</div>`;
   return `<img class="${cls}" loading="lazy" decoding="async" alt="" src="${esc(imgs[0])}" data-fallbacks="${esc(JSON.stringify(imgs.slice(1)))}" data-ph="${esc(item.title)}"/>`;
 }
@@ -63,7 +63,7 @@ function priceTag(item) {
 
 function dCard(item, { wide = false } = {}) {
   const st = STORES[item.store] || { name: item.store, color: 'var(--muted)' };
-  return `<div class="d-card ${wide ? 'wide' : ''}" data-dkey="${esc(item.key)}" title="Abrir na ${esc(st.name)}" tabindex="0">
+  return `<div class="d-card ${wide ? 'wide' : ''}" data-dkey="${esc(item.key)}" title="Procurar jogos parecidos" tabindex="0">
     <div class="d-art">${artHtml(item)}
       <span class="d-store" style="color:${st.color}">${window.LuaStoreIcons.icon(item.store)}<span>${esc(st.name)}</span></span>
       ${item.match ? `<span class="d-match" title="Compatível com o seu gosto">${item.match}%</span>` : ''}
@@ -89,7 +89,7 @@ function dHero(item) {
       <div class="d-hero-title">${esc(item.title)}</div>
       <div class="d-hero-why">${esc(item.reason)}</div>
       <div class="d-hero-meta"><span class="store-tag"><span class="store-ic" style="color:${st.color}">${window.LuaStoreIcons.icon(item.store)}</span>${esc(st.name)}</span>${item.genres.map((g) => `<span class="pill">${esc(g)}</span>`).join('')}${item.match ? `<span class="pill accent">${item.match}% compatível</span>` : ''}${priceTag(item)}</div>
-      <div class="hero-actions"><button class="btn primary" data-dopen="${esc(item.key)}">${DI.ext} Ver na ${esc(st.name)}</button>
+      <div class="hero-actions"><button class="btn primary" data-dopen="${esc(item.key)}">${DI.ext} Jogos parecidos</button>
         <button class="btn ${item.liked ? 'on' : ''}" data-dlike="${esc(item.key)}">${item.liked ? DI.heart : DI.heartO} Curti</button>
         <button class="btn ghost" data-dnope="${esc(item.key)}">${DI.nope} Não curti</button></div>
     </div></div>`;
@@ -105,7 +105,7 @@ function dRow(id, title, items, { icon = '', error = null, note = '' } = {}) {
 function discoverHtml() {
   const d = disc.data;
   const busy = disc.loading;
-  const head = `<div class="view-head"><h1>Descobrir</h1><span class="sub">${d && d.updatedAt ? `Lojas consultadas ${esc(timeAgo(d.updatedAt))}` : 'Jogos em alta e sugestões para você'}</span>
+  const head = `<div class="view-head"><h1>Descobrir</h1><span class="sub">Catálogo offline</span>
     <div class="chips"><button class="btn primary ${disc.refreshing ? 'scanning' : ''}" data-drefresh ${busy ? 'disabled' : ''}>${DI.refresh}<span>${disc.refreshing ? 'Atualizando…' : 'Atualizar sugestões'}</span></button></div></div>`;
   const chosen = new Set((d && d.chosen) || []);
   const genres = ((d && d.genres) || []).map((g) => `<button class="g-chip ${chosen.has(g.id) ? 'on' : ''}" data-genre="${g.id}">${esc(g.name)}</button>`).join('');
@@ -129,7 +129,7 @@ function discoverHtml() {
   if (fy.length) {
     html += `<section class="shelf"><div class="shelf-head"><h2>${DI.brain}Para você<span>${fy.length}</span></h2></div>${dHero(fy[0])}<div class="d-grid">${fy.slice(1).map((x) => dCard(x)).join('')}</div></section>`;
   } else {
-    html += `<div class="d-empty big">${DI.wifi} Ainda sem sugestões. Confira a conexão com a internet e toque em "Atualizar sugestões".</div>`;
+    html += `<div class="d-empty big">Ainda sem sugestões. Escolha outros gêneros e atualize a seleção.</div>`;
   }
   for (const g of d.byGenre || []) html += dRow(`g-${g.genre.id}`, `Para quem curte ${g.genre.name}`, g.items, { icon: ICONS.sparkle });
   for (const s of d.sections || []) {
@@ -137,7 +137,7 @@ function discoverHtml() {
     const note = s.id === 'battlenet' ? 'A Battle.net não divulga lista de populares; estes são os jogos do catálogo dela.' : s.id === 'epic' ? 'Os jogos grátis da semana e os próximos.' : '';
     html += dRow(s.id, s.title, s.items, { icon: `<span class="store-ic" style="color:${st.color}">${window.LuaStoreIcons.icon(s.store)}</span>`, error: s.error, note });
   }
-  html += '<div class="credits">Toque num jogo para abrir a página dele na loja. As lojas não sabem quem você é: a Lua só lê as listas públicas delas.</div>';
+  html += '<div class="credits">Selecione um jogo para encontrar títulos parecidos com a Selene. A disponibilidade pode mudar nas lojas.</div>';
   return html;
 }
 
@@ -200,8 +200,10 @@ async function discoverClick(t) {
     return true;
   }
   if (t.dataset.dopen || t.dataset.dkey) {
-    sfx('launch');
-    await call(() => api.openDiscover(t.dataset.dopen || t.dataset.dkey));
+    const item = findDiscoverItem(t.dataset.dopen || t.dataset.dkey);
+    if (!item || chatState.busy || chatState.reporting) return true;
+    sfx('click');
+    openChat('Jogos parecidos com ' + item.title);
     return true;
   }
   if (t.dataset.genre || t.dataset.genreClear !== undefined) {

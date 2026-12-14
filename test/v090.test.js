@@ -14,7 +14,7 @@ const { artCandidates } = require('../src/main/artwork');
 
 test('molduras preservam as anteriores e usam metas por raridade', () => {
   const all = computeFrames({ minutes: 1500 });
-  for (const tier of ['comum', 'unica', 'epica', 'lendaria']) {
+  for (const tier of ['comum', 'rara', 'unica', 'epica', 'lendaria']) {
     assert.equal(all.filter((f) => f.rarity === tier).length, 4);
   }
   for (const id of ['none', 'ring', 'moon', 'glow', 'rainbow']) assert.ok(all.find((f) => f.id === id).unlocked);

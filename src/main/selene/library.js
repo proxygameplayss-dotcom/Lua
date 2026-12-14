@@ -65,20 +65,22 @@ function libraryRequest(t, state, context, store, running, propose, version) {
     const last = (g) => Math.max(user[g.id]?.lastLaunched || 0, store.playInfo(g).lastPlayed || 0);
     return show(list.filter(last).sort((a,b) => last(b)-last(a)), 'Últimas partidas', 'Ver recentes', 'recent');
   }
-  if (/meus jogos|instalados|na biblioteca|na minha biblioteca|jogos (?:tenho|possuo)/.test(t)) {
+  if (/meus jogos|instalados|na biblioteca|na minha biblioteca|jogos (?:eu )?(?:tenho|possuo)/.test(t)) {
     const origin = Object.keys(names).find((k) => t.includes(norm(names[k])) || t.split(' ').includes(k));
     if (origin) return show(list.filter((g) => g.store === origin), names[origin]);
+    if (/^(?:quais |que )?jogos (?:eu )?(?:tenho|possuo)(?: instalados| na minha biblioteca)?$/.test(t)) return show(list, 'Sua biblioteca');
     if (/^(quais (sao )?|liste |listar |mostr[ae] |ver )?(os )?(meus jogos|jogos instalados)$/.test(t)) return show(list, 'Sua biblioteca');
   }
   if (/\b(insignias?|molduras?)\b/.test(t)) {
     const frames = t.includes('moldura');
-    const all = frames ? store.frames() : store.badges();
+    const rare = frames && /\braras?\b/.test(t);
+    const all = frames ? store.frames().filter((x) => !rare || x.rarity === 'rara') : store.badges();
     const next = all.filter((x) => !x.unlocked).sort((a,b) => (b.progress ?? b.pct) - (a.progress ?? a.pct));
     const match = all.filter((x) => (' ' + t + ' ').includes(' ' + norm(x.name) + ' ')).sort((a,b) => b.name.length - a.name.length)[0];
     if (frames && match && match.unlocked && /^(?:usar?|equipar?|colocar?|trocar?|mudar?|ativar?|equipe|coloque|troque|mude|use)\b/.test(t)) {
       return propose(null, { frame: match.id }, 'Equipar a moldura ' + match.name);
     }
-    const focus = match ? [match] : next.slice(0, 3);
+    const focus = match ? [match] : rare ? all : next.slice(0, 3);
     return { text: `${all.length - next.length} de ${all.length} ${frames ? 'molduras' : 'insígnias'} liberadas.\n` +
       focus.map((x) => `${x.name} · ${x.unlocked ? 'Liberada' : x.hint || x.desc + ' (' + x.pct + '%)'}`).join('\n'), actions: [screen('Personalizar perfil','perfil')] };
   }
@@ -131,10 +133,10 @@ function libraryRequest(t, state, context, store, running, propose, version) {
     desempenho: 'Compare o uso do app ou escolha um perfil de desempenho.',
     sons: 'Ajuste a música e os efeitos separadamente. Os arquivos personalizados ficam em Sons.',
     sobre: `Você está usando Lua. ${version}. Confira as atualizações em Sobre.`,
-    discover: 'Veja jogos em alta e escolha seus gêneros.', library: 'Organize os jogos instalados, favoritos e ocultos.',
+    discover: 'Explore o catálogo offline e escolha seus gêneros.', library: 'Organize os jogos instalados, favoritos e ocultos.',
   };
   const prompts = { geral: ['Verificar problemas','Ativar varredura profunda'], personalizacao: ['Tema Eclipse','Fundo Aurora','Biblioteca em lista'],
     desempenho: ['Medir uso','Modo leve','Limitar a 60 FPS'], sons: ['Volume da música 25%','Desligar sons'], perfil: ['Minhas molduras','Minhas insígnias'] };
   return { text: help[id], actions: [screen(title, id)], prompts: prompts[id] };
 }
-module.exports = { libraryRequest, button, screen, space };
+module.exports = { describeGame, libraryRequest, button, screen, space };

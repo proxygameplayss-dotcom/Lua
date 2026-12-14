@@ -3,6 +3,8 @@
 let frameNumber = 0;
 function frameArt(id) {
   const palettes = {
+    tide: ['#e1fffe','#4cdde6','#1755c9'], sapphire: ['#c6f8ff','#389cff','#3415b6'],
+    swallow: ['#f4f2ff','#9984ff','#31369c'], compass: ['#ffebaf','#62ccff','#113493'],
     laurel: ['#fff6be','#ffce64','#c46921'], witch: ['#ff96e9','#8b5bff','#201177'],
     cat: ['#fff4fe','#ffa2e8','#8945ce'], petals: ['#ffddea','#ff769f','#bb206c'],
     orbit: ['#b3f4ff','#59a7ff','#6728e8'], frost: ['#fff','#78eeff','#4572ff'],
@@ -19,6 +21,10 @@ function frameArt(id) {
   const spark = (x, y, scale = 1) => `<path fill="${hi}" transform="translate(${x} ${y}) scale(${scale})" d="${star}"/>`;
   const gem = `<path d="M60 87L68 99L60 111L52 99Z"/><path fill="${hi}" d="M60 88V102L54 98Z"/>`;
   const designs = {
+    tide: () => `${mirror('M12 52Q14 90 58 97Q38 83 40 73Q44 82 54 79Q51 71 42 68Q28 65 24 77Q16 71 12 52Z')}<path d="M15 68Q38 105 81 84Q74 112 40 102Q23 96 15 68Z"/>${spark(21,42)}${spark(90,26,.7)}<circle cx="37" cy="59" r="3" fill="${hi}"/>`,
+    sapphire: () => `${repeat(8,'M52 17L60 8L68 17L60 24Z')}<g fill="${hi}">${repeat(8,'M60 9V17H53Z')}</g>${gem}${spark(27,27)}${spark(93,93)}`,
+    swallow: () => `<g transform="rotate(-17 60 60)">${mirror('M48 95Q19 78 6 33Q21 40 30 60L26 40Q39 40 42 74L60 86L37 80L37 89Z')}<g fill="${hi}">${mirror('M11 42L28 61L31 75Z')}</g><path d="M40 79L60 89L82 73L67 97L80 112L58 103L43 113L51 95Z"/>${spark(66,16)}${spark(80,21,.55)}</g>`,
+    compass: () => `${repeat(4,'M46 16L55 13L60 1L65 13L74 16L65 19L60 30L55 19Z')}<g fill="${hi}">${repeat(4,'M60 1V16H46L55 13ZM60 30V16H74L65 19Z')}</g>${repeat(12,'M59 12H61V20H59Z')}${spark(90,30)}${spark(30,90)}`,
     laurel: () => `${Array.from({length: 6}, (_,i) => `<g transform="rotate(${i*15} 60 60)"><path d="M57 102Q41 107 38 97Q49 96 57 102"/><path transform="translate(120 0) scale(-1 1) rotate(${i*30} 60 60)" d="M57 102Q41 107 38 97Q49 96 57 102"/></g>`).join('')}${gem}`,
     witch: () => `<g transform="rotate(-19 32 28)">
       <ellipse cx="37" cy="31" rx="36" ry="8" fill="${low}"/><path d="M1 31Q6 24 20 23L26 1Q28-5 58 9L42 11L53 25Q69 26 73 31Q26 23 1 31Z"/>
@@ -54,7 +60,7 @@ let viewingTier = null;
 function framePicker(profile) {
   const catalog = cfg.frames || [];
   const selected = viewingTier || catalog.find((f) => f.id === profile.frame)?.rarity || 'comum';
-  const tiers = ['comum','unica','epica','lendaria'];
+  const tiers = ['comum','rara','unica','epica','lendaria'];
   const tabs = tiers.map((tier) => {
     const list = catalog.filter((f) => f.rarity === tier);
     return `<button class="g-chip ${tier === selected ? 'on' : ''}" aria-pressed="${tier === selected}" data-tier="${tier}">${RARITY[tier].name} · ${list.filter((f) => f.unlocked).length}/${list.length}</button>`;

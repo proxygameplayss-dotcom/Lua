@@ -1,54 +1,51 @@
-# Selene · Lua. 1.0
+# Selene · API local v2
 
-Pressione **F1** na janela principal ou escolha **Selene** na barra lateral. O atalho na página de um jogo já abre a conversa com esse título em foco.
+Abra com **F1** ou pelo botão **Selene**. Digite “Selene, procure meus jogos” para executar a mesma varredura de **Procurar jogos**. A resposta inclui o total disponível, jogos novos, avisos e fontes com erro. “Como faço uma varredura?” explica o procedimento e oferece um botão.
 
-## O que pedir
+## O que experimentar
 
-| Você escreve | O que acontece |
+| Pedido | Resultado |
 | --- | --- |
-| “Buscar na biblioteca Stardew” | Pesquisa local. A Selene pode abrir a página, o editor de artes ou oferecer o botão Jogar. |
-| “Meus favoritos”, “meus discos”, “meus jogos da Steam” | Consulta o acervo e a última varredura. Jogos ocultos ficam fora da lista. |
-| “RPG cooperativo”, depois “só grátis” e “por quê?” | Pesquisa nas lojas, refina os resultados e explica as recomendações. Para um nome literal, escolha **Título**. |
-| “Meu mais jogado”, depois “ver sessões” | Usa o jogo da resposta anterior. |
-| “Favoritar Hades”, “marcar como zerado” | Propõe uma mudança no jogo identificado. |
-| “Tema Eclipse e fundo Aurora”, “volume da música 25%”, “modo leve” | Mostra os ajustes antes de aplicá-los. As configurações da Lua valem para o app inteiro. |
-| “Minhas molduras”, “equipar moldura Feiticeira” | Consulta o progresso e propõe equipar uma moldura liberada. |
-| “Medir uso” | Compara a leitura de CPU e memória com a anterior nesta conversa. |
-| “Verificar problemas”, depois “relatar erro” | Checa indícios e prepara um relato com seus passos, o que aconteceu e o resultado esperado. |
-| “Me chame de Estrela”, “conte uma história”, “charada” | Conversa e mantém contexto durante a sessão. |
+| Busque Stardew | Procura primeiro na biblioteca visível e depois no catálogo offline. |
+| RPG cooperativo → só grátis → por quê? | Refina a seleção e mostra o motivo das sugestões. |
+| Meu mais jogado → ver sessões | Consulta os registros da conta. |
+| Tema Eclipse e fundo Aurora → aplicar → desfazer | Confere os valores antes de gravar ou reverter a mudança. |
+| Minhas molduras raras | Mostra as metas e as molduras já liberadas. |
+| Como adicionar um jogo? | Explica o fluxo e oferece atalhos. |
+| Medir uso | Mede CPU e memória dos processos da Lua. |
+| Verificar problemas | Analisa a varredura, os arquivos e os eventos locais. |
+| Relatar erro | Coleta o ocorrido, os passos e o resultado esperado. Revise antes de copiar. |
+| Por que a Lua tem fases? | Gera texto localmente. Confira informações importantes. |
 
-Use **Aplicar** ou responda “sim” à proposta atual. **Cancelar** descarta a proposta. **Desfazer** reverte o último ajuste confirmado se os valores não mudaram depois. Para alterar a senha, use **Configurações → Perfil**.
+Em **Assistente** e **Papo livre**, ajustes e consultas conhecidos têm prioridade. Em **Título**, escreva apenas o nome do jogo. Relatos em andamento recebem texto como parte do rascunho até a conclusão ou o cancelamento.
 
-## Diagnóstico e privacidade
+## Uso pela interface
 
-A verificação usa os últimos avisos da varredura, indícios de medição parcial, unidades desconectadas, pouco espaço e categorias de falha recentes. Ela também confere a existência de até 300 pastas de jogos locais e dos executáveis diretos na mesma unidade. Não executa programas nem altera os arquivos verificados. A análise ajuda na investigação e pode deixar passar problemas.
+O preload expõe `window.lua.selene` apenas na janela principal. O contrato usa IPC do Electron e não abre servidor ou porta de rede.
 
-O relato é um rascunho local. Evite incluir dados pessoais. A Selene tenta remover caminhos, links, e-mails e segredos comuns. Confira o texto antes de copiar. Para descartar o rascunho e apagar as mensagens da tela, use **Limpar conversa**. A área de transferência do sistema é independente. Nada é publicado automaticamente.
-
-A conversa fica em memória. Ela é limpa ao trocar de conta ou fechar o processo. Fechar para a bandeja mantém o processo aberto. Buscas no catálogo consultam as lojas com títulos e filtros. O diagnóstico e o relato não são enviados às lojas nem ao modelo.
-
-## Papo livre
-
-O modo integrado usa classificação de frases por similaridade, regras e o recomendador da Lua. Funciona sem cadastro e tem repertório limitado. Para respostas generativas, abra **Papo livre → Conectar ao Ollama local** e selecione um modelo de conversa já instalado no seu computador. A Lua não instala serviços nem baixa modelos.
-
-O conector usa apenas `http://127.0.0.1:11434` e consulta [modelos instalados](https://docs.ollama.com/api/tags), [informações do modelo](https://docs.ollama.com/api/show) e [conversa](https://docs.ollama.com/api/chat). Filtra modelos locais GGUF e rejeita referências a modelos remotos. No Papo livre com modelo selecionado, envia a mensagem e até três pares recentes de mensagens dessa conversa ao serviço local. A resposta é tratada como texto. Se o serviço falhar, a Selene retorna ao modo integrado.
-
-## API local v1
-
-A interface interna do Electron é exposta ao aplicativo por `window.lua.selene`. Usa IPC e não abre uma porta de rede. O processo principal mantém as propostas, os dados da sessão e as ações permitidas.
+```js
+const selene = window.lua.selene;
+const scan = await selene.scan();
+console.log(scan.text, scan.scan);
+const reply = await selene.chat('Qual é o meu tema?', 'chat', { screen: 'geral' });
+console.log(reply.text, reply.actions, reply.prompts);
+```
 
 | Método | Contrato |
 | --- | --- |
-| `chat(text, mode, context)` | Promessa com `text` e `items`. Pode incluir `actions`, `prompts`, `reporting`, `report` e referência de jogo. Modos `chat`, `title`, `casual` e `report`. Contexto opcional com `screen`, `gameId` e `model`. |
-| `decide(token, apply)` | Confirma com `true` ou cancela a proposta atual. O token expira com o uso, a substituição da proposta ou o encerramento da sessão. |
-| `models()` | Lista os nomes dos modelos locais encontrados. |
-| `record(code)` | Guarda apenas uma categoria prevista de falha recente. |
-| `copy(report)` | Copia o relato revisado para a área de transferência quando o usuário solicita. |
-| `clear()` | Encerra o diálogo, descarta o contexto e cancela consultas pendentes ao modelo. |
+| `chat(text, mode, context)` | Aceita até 640 caracteres, um modo (`chat`, `casual`, `title`, `report`, `scan`) e contexto opcional (`screen` e `gameId`). |
+| `scan()` | Atalho para a varredura. Em caso de sucesso devolve também `scan` com `total`, `added`, `warnings` e `failed`. |
+| `models()` | Lista os modelos presentes no pacote. |
+| `decide(token, apply)` | Consome uma proposta válida da conta atual. O token vem de `actions[].value`. Somente `true` confirma. |
+| `clear()` | Cancela a geração, descarta a conversa e invalida propostas. Uma varredura compartilhada já iniciada pode terminar. |
+| `record(code)` | Registra uma categoria conhecida de erro na memória da sessão. |
+| `copy(report)` | Copia o relatório local mediante ação do usuário. |
 
-```js
-const resposta = await window.lua.selene.chat('Modo leve', 'chat')
-const proposta = resposta.actions?.find(a => a.type === 'confirm')
-// Chame apenas no clique de confirmação do usuário.
-if (proposta) botaoAplicar.onclick = () => window.lua.selene.decide(proposta.value, true)
-```
+A resposta de `chat` contém `text` e `items` e pode trazer `actions`, `prompts`, `gameId`, `gameTitle`, `reporting`, `report`, `model` ou `refreshProfile`. As ações vêm do código da Lua. O texto produzido pelo modelo é exibido como texto e nunca executado.
+
+## Privacidade e distribuição
+
+- A conversa não acessa serviços de IA, lojas ou buscadores. O catálogo local tem uma seleção limitada e pode reaproveitar títulos e gêneros já salvos. Não há cotações em tempo real.
+- A interface mantém até 12 interações. A inferência usa até quatro mensagens anteriores de diálogo ou orientação. Um arquivo temporário de entrada é removido após cada execução normal, falha ou cancelamento. Limpar, trocar de conta ou encerrar o app descarta a sessão.
+- O modelo [Qwen3-1.7B](https://huggingface.co/Qwen/Qwen3-1.7B) na [quantização Q4_K_M da Unsloth](https://huggingface.co/unsloth/Qwen3-1.7B-GGUF) ocupa cerca de 1,1 GB. O [llama.cpp](https://github.com/ggml-org/llama.cpp) roda em CPU, com até quatro threads de geração e limite de 90 segundos. A memória é liberada após cada pergunta. A velocidade depende do computador. O modelo é compacto e pode errar fatos ou interpretar mal o contexto.
+- Para desenvolver no Windows x64, rode `npm run prepare:selene`. O empacotamento faz isso automaticamente. Apenas essa etapa baixa os componentes, confere SHA-256 e testa a inferência. O pacote leva pesos, executável, bibliotecas e licenças em `resources/selene`. As revisões e hashes estão em [scripts/selene-runtime.js](../scripts/selene-runtime.js).

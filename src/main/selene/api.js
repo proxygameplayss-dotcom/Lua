@@ -3,12 +3,12 @@
 const { randomUUID } = require('node:crypto');
 const { normalizeTitle: norm } = require('../covers');
 const { converse } = require('../selene');
-const { GENRES } = require('../discover');
+const { GENRES, createDiscover } = require('../discover');
 const { interpret } = require('../conversation');
 const { settingRequest } = require('./settings');
 const { checkFiles, inspect, advice, reportStep, sanitize, events } = require('./diagnostics');
-const { libraryRequest, button, screen, space } = require('./library');
-const { localModel } = require('./model');
+const { describeGame, libraryRequest, button, screen, space } = require('./library');
+const { scanRequest, runLibraryScan, guidance } = require('./requests');
 const { casual, classify } = require('./dialogue');
 
 const home = ['Escolha da minha biblioteca', 'Configurar o app', 'Verificar problemas', 'Vamos conversar'];
@@ -16,9 +16,10 @@ const cancel = /^(cancelar?|cancele|parar|sair|esquece|deixa pra la|nao)$/;
 const yes = /^(sim|confirmo|confirmar|aplicar|pode ser|quero|manda|claro|aceito)$/;
 const report = /^(?:quero |preciso |como )?(?:reportar|relatar|registrar|informar|relato de|relate|reporta|encontrei|achei)?\s*(?:um |uma )?(?:bug|erro|falha|problema)s?\b/;
 
-function createSelene({ store, discover, version, measure, running = () => [], update = () => null,
-  fetchFn = fetch, writeSettings = (patch) => store.setSettings(patch), onGame = () => {} }) {
-  const ollama = localModel(fetchFn);
+function createSelene({ store, scan, version, measure, running = () => [], update = () => null,
+  inference, writeSettings = (patch) => store.setSettings(patch), onGame = () => {} }) {
+  // A conversa usa somente a instância sem transporte de rede.
+  const discover = createDiscover({ store });
   let state;
   function clear() {
     state?.controller.abort();
@@ -73,30 +74,73 @@ function createSelene({ store, discover, version, measure, running = () => [], u
   }
   async function respond(s, raw, mode, ctx) {
     const text = raw.replace(/^\s*selene[\s,!:.-]+/i, '').trim();
-    const t = norm(text);
+    const t = norm(text).replace(/^(?:(?:por favor|por gentileza|voce poderia|voce pode|sera que voce pode|poderia|pode|quero que voce|oi selene|selene) )+/, '').replace(/ por favor$/, '');
+    const generate = async () => {
+      try {
+        s.topic = 'dialogue';
+        const answer = await inference.reply(text, s.history, s.controller.signal, s.nickname);
+        return { text: answer, model: 'Qwen3-1.7B' };
+      } catch {
+        return { text: 'Não consegui gerar uma resposta neste computador. Tente uma pergunta mais curta. Se persistir, confira a memória disponível e reinstale a versão completa da Lua. Os comandos locais continuam ativos.', prompts: ['Medir uso','Relatar erro','Iniciar varredura'] };
+      }
+    };
     const issue = () => {
       const result = inspect(store, update(), s.recent);
       if (s.lastScan === store.data.scannedAt && s.files) result.findings.push(...s.files);
       return result;
     };
     const catalog = async (query, kind) => {
+      const name = kind === 'title' ? query : interpret(query, GENRES).title;
+      if (name && norm(name)) {
+        const visible = Object.values(store.data.games).filter((g) => !store.data.user[g.id]?.hidden);
+        const found = visible.filter((g) => norm(g.title).includes(norm(name)));
+        const game = found.find((g) => norm(g.title) === norm(name)) || (found.length === 1 && found[0]);
+        if (game) {
+          s.game = game.id;
+          return describeGame(game, store, running());
+        }
+        if (found.length) return { text: 'Qual deles, mortal?', actions: found.slice(0, 6).map((g) => button(g.title, 'game', g.id)) };
+      }
+      s.topic = 'catalog';
       const result = await discover.chat(query, kind);
       if (result.gameId) s.game = result.gameId;
       return result;
     };
     if (s.report && (t === 'cancelar' || t === 'cancelar relato' || t === 'cancelar erro' || t === 'cancele')) { s.report = null; return { text: 'Apaguei o rascunho, mortal.' }; }
-    if (s.report || mode === 'report' || report.test(t)) {
+    if (s.report || mode === 'report' || (mode !== 'title' && report.test(t))) {
       s.pending = null;
       const result = reportStep(s, text, { screen: ctx.screen, start: mode === 'report' }, issue(), version);
       if (s.report) return { ...result, reporting: true, prompts: ['Cancelar relato'] };
       return { ...result, prompts: ['Verificar problemas', 'Configurar o app'] };
     }
+    const casualMode = mode === 'casual';
+    if (casualMode) mode = 'chat';
     if (!s.pending?.undo && (mode !== 'chat' || (!yes.test(t) && !cancel.test(t)))) s.pending = null;
+    if (mode !== 'title' && /^(?:como|onde) (?:posso )?(?:trocar|mudar|alterar|mudo|troco|altero) (?:a |minha |a minha )?senha$/.test(t)) return guidance(t);
     if (sanitize(raw) !== raw && /\[(?:dado|caminho|link|e-mail) removido\]/.test(sanitize(raw))) {
       return { text: 'Percebi um possível dado pessoal. Reformule sem senhas, links ou caminhos, mortal. Para investigar, use “Relatar erro”.' };
     }
     if (mode === 'title') return catalog(raw.slice(0,80), 'title');
-    if (mode !== 'casual' && /^(por que|porque|como escolheu|explique|mais opcoes|mais jogos|so gratis)$/.test(t)) return catalog(text);
+    if (/^(?:qual (?:e |foi )?|mostr[ae] |ver |quando foi )?(?:[oa] )?(?:resultado (?:da |de ))?(?:ultima )?varredura(?: anterior)?$/.test(t) && t !== 'varredura') {
+      const when = store.data.scannedAt;
+      return { text: when ? `Última varredura em ${new Date(when).toLocaleString('pt-BR')}. ${issue().summary}.` : 'Ainda não há uma varredura registrada.', actions: [button('Iniciar varredura','scan')] };
+    }
+    if (mode === 'scan' || scanRequest(t)) {
+      s.files = null;
+      s.offer = '';
+      return runLibraryScan(store, scan);
+    }
+    if (/\b(nao|sem|pare|cancel\w*)\b.*\b(varredura|escane\w*|varrer|procurar jogos)\b/.test(t) && !/funciona|consigo|encontra|detecta|inicia/.test(t)) {
+      return { text: 'Não iniciei outra varredura. Uma busca que já estava em andamento pode terminar normalmente.' };
+    }
+    const guide = guidance(t);
+    if (guide) {
+      s.history.push({ role: 'user', content: text }, { role: 'assistant', content: guide.text });
+      s.history = s.history.slice(-4);
+      s.topic = 'dialogue';
+      return guide;
+    }
+    if ((s.topic === 'catalog' && /^(por que|porque|como escolheu|explique|mais opcoes|mais jogos)$/.test(t)) || t === 'so gratis') return catalog(text);
     const nickname = /^(?:me cham[ae] de|pode me chamar de|meu nome [eé])\s+([\p{L}\d _-]{1,24})[.!]?$/iu.exec(text);
     if (nickname) {
       s.nickname = nickname[1].trim();
@@ -106,19 +150,20 @@ function createSelene({ store, discover, version, measure, running = () => [], u
       const name = s.nickname || store.profile().name;
       return { text: name ? `${name}, mortal. Minha memória está à altura da minha coroa.` : 'Ainda não sei. Diga “me chame de” e seu nome.' };
     }
-    if (mode !== 'casual' && /^(buscar?|pesquisar?|procurar?|encontrar?) .+/.test(t) && !/biblioteca|instalado|local|bugs?|problemas|^procurar jogos$/.test(t)) return catalog(text);
+    if (/^(?:busque|procure|pesquise|encontre|buscar?|procurar?|pesquisar?|encontrar?) /.test(t) && !/biblioteca|instalado|local|bugs?|problemas|erros?/.test(t))
+      return catalog(/^(?:buscar?|procurar?|pesquisar?|encontrar?) /i.test(text) ? text : t.replace(/^\w+ /, 'buscar '));
     if (mode === 'chat' && s.pending && (cancel.test(t) || (!s.pending.undo && yes.test(t)) || (s.pending.undo && t === 'desfazer'))) {
       return decide(s.pending.token, !cancel.test(t));
     }
     if (s.offer && yes.test(t) && mode === 'chat') { const q = s.offer; s.offer = ''; return catalog(q); }
     s.offer = '';
-    if (mode !== 'casual' && /^(ajuda|o que (voce )?(faz|sabe|pode fazer)|habilidades|comandos|qual (e )?(a )?sua funcao|como funciona)/.test(t)) return {
+    if (/^(ajuda|o que (voce )?(faz|sabe|pode fazer)|habilidades|comandos|qual (e )?(a )?sua funcao|como funciona(?: a selene| o app| a lua)?)$/.test(t)) return {
       text: 'Cuido de jogos, perfil, som, aparência e desempenho. Também investigo erros. Experimente “buscar Hades”, “modo leve”, “meus favoritos” ou “relatar erro”. E sim, mortal, tenho tempo para uma piada.', prompts: home };
-    if (mode !== 'casual' && /^(configurar( o app)?|ajustes|configuracoes|personalizar o app)$/.test(t)) return {
+    if (/^(configurar( o app)?|ajustes|configuracoes|personalizar o app)$/.test(t)) return {
       text: 'Eu escolheria Eclipse, claro. Você também pode pedir “tema azul e fundo aurora”, “volume da música 25%” ou “modo leve”.',
       actions: [screen('Personalização','personalizacao'),screen('Sons','sons'),screen('Desempenho','desempenho'),screen('Geral','geral')],
       prompts: ['Tema Eclipse','Modo leve','Desligar sons','Biblioteca em lista'] };
-    if (mode !== 'casual' && /\b(medir uso|medir agora|consumo|medir desempenho|uso real|uso de (cpu|ram|memoria)|quanta memoria|quanto de ram)\b/.test(t)) {
+    if (/\b(medir uso|medir agora|consumo|medir desempenho|uso real|uso de (cpu|ram|memoria)|quanta memoria|quanto de ram)\b/.test(t)) {
       const sample = await measure();
       const cpu = sample.cpu.toLocaleString('pt-BR', { maximumFractionDigits: 2 });
       const previous = s.sample;
@@ -127,9 +172,7 @@ function createSelene({ store, discover, version, measure, running = () => [], u
         (previous ? `\nAntes eram ${previous.cpu.toFixed(2)}% e ${space(previous.memory)}.` : '') + '\nA soma pode incluir memória compartilhada.',
         actions: [screen('Desempenho','desempenho')], prompts: ['Modo leve','Medir agora','Relatar erro'] };
     }
-    if (mode !== 'casual' && /^(procurar jogos|varredura|escanear|buscar instalados|atualizar biblioteca|iniciar varredura|escanear jogos)$/.test(t))
-      return { text: 'Posso verificar as unidades e atualizar a biblioteca. A varredura pode levar alguns minutos.', actions: [button('Iniciar varredura','scan'), button('Adicionar jogo','add')] };
-    if (mode !== 'casual' && /\b(diagnostico|diagnosticar|verificar problemas|verifique problemas|detectar bugs|procurar bugs|descobrir bugs|bugs|analis[ae]r? erros?|investig\w*|falhou|travou|travando|bug|erro|nao abre|nao (?:inicia|abriu|carrega|encontra|detecta|reconhece|consigo abrir)|nao funciona|nao aparece|tamanho (?:incorreto|errado)|sumiu|muito lento|lento demais|problemas?)\b/.test(t)) {
+    if (/\b(diagnostico|diagnosticar|verificar problemas|verifique problemas|detectar bugs|procurar bugs|descobrir bugs|bugs|analis[ae]r? erros?|investig\w*|falhou|travou|travando|bug|erro|nao abre|nao (?:inicia|abriu|carrega|encontra|detecta|reconhece|consigo abrir)|nao funciona|nao aparece|tamanho (?:incorreto|errado)|sumiu|muito lento|lento demais|problemas?)\b/.test(t)) {
       s.lastScan = store.data.scannedAt;
       s.files = await checkFiles(store, s.controller.signal);
       if (s.controller.signal.aborted) return { text: '' };
@@ -139,12 +182,16 @@ function createSelene({ store, discover, version, measure, running = () => [], u
         advice(text)].join('\n'), actions: [button('Nova varredura','scan'), screen('Computador','computador')],
         prompts: ['Relatar erro','Medir uso','Meus discos'] };
     }
-    if (mode !== 'casual') {
-      if (/\b(tema atual|qual (?:e )?(?:o |meu )?tema|configuracoes atuais|meus ajustes|qual (?:e )?(?:o )?perfil de desempenho)\b/.test(t)) {
+    if (/^(?:quem (?:e voce|voce e)|qual (?:e )?(?:o )?seu nome|quem e (?:a )?selene|selene)$/.test(t))
+      return { text: 'Sou Selene, deusa da Lua. Cuido das marés, da sua biblioteca e, com admirável paciência, das dúvidas dos mortais.', prompts: home };
+    const general = /^(?:me )?(?:como funciona|o que (?:e|sao|significa|acontece)|qual (?:e )?a diferenca|por que |porque |explique|explica|fale sobre|me fale sobre|quem foi|quem inventou|ensine|me ensina|como fazer|como criar|para que serve|pra que serve)\b/.test(t);
+    if (general && !/molduras?|insignias?|me chama de mortal|sou mortal|sobre a lua$|como funciona a biblioteca|adicionar|favoritar|perfil|configurar/.test(t)) return generate();
+    {
+      if (/\b(tema atual|qual (?:e )?(?:o )?(?:meu )?tema|configuracoes atuais|meus ajustes|qual (?:e )?(?:o )?perfil de desempenho)\b/.test(t)) {
         const cfg = store.data.settings;
         return { text: `Tema ${cfg.theme} · Fundo ${cfg.skyFx} · Fonte ${cfg.font}\nDesempenho ${cfg.perfPreset} · ${cfg.uiFps ? cfg.uiFps + ' FPS' : 'Sem limite de FPS'}\nMúsica ${cfg.music ? cfg.musicVolume + '%' : 'desligada'} · Efeitos ${cfg.sounds ? cfg.sfxVolume + '%' : 'desligados'}`, prompts: ['Configurar o app','Medir uso'] };
       }
-      const requested = settingRequest(text, store.data.settings);
+      const requested = settingRequest(t, store.data.settings);
       if (requested?.error) return { text: requested.error };
       if (requested) return propose(s, requested.before, requested.after, requested.description);
       if (ctx.gameId && ctx.gameId !== s.pageGame) s.game = ctx.gameId;
@@ -160,16 +207,6 @@ function createSelene({ store, discover, version, measure, running = () => [], u
       return { text: 'Sou Selene. Antes que inventassem as telas de carregamento, eu já atravessava o céu toda noite. Agora ajudo mortais a escolher jogos. Uma promoção curiosa.' };
     }
     const social = () => converse(text, s, store);
-    if (mode === 'casual' && ctx.model) {
-      try {
-        const answer = await ollama.talk(ctx.model, sanitize(text), s.history, s.controller.signal);
-        return { text: answer, model: ctx.model, prompts: ['Conte uma história','Me faça uma pergunta'] };
-      } catch {
-        const fallback = casual(text, s) || social();
-        return { text: 'O modelo local não respondeu. Continuo no modo integrado.\n' +
-          (fallback?.text || 'Posso contar uma história ou propor uma charada, mortal.'), disconnected: true };
-      }
-    }
     if (s.riddle && !/jogo|rpg|gratis|recomenda|charada|historia|piada/.test(t)) return casual(text, s);
     s.riddle = null;
     if (s.nickname && /^(oi+|ola|salve|boa noite|bom dia)$/.test(t)) return { text: `${s.nickname}, meu mortal favorito chegou. O que faremos hoje?` };
@@ -179,16 +216,17 @@ function createSelene({ store, discover, version, measure, running = () => [], u
     if (answer) {
       s.listening = false;
       if (answer.gameId) s.game = answer.gameId;
-      if (s.offer && mode === 'casual') {
+      if (s.offer && casualMode) {
         s.offer = '';
         answer.prompts = ['Conte uma história', 'Outra piada'];
       } else if (s.offer) answer.prompts = ['Sim', 'Agora não'];
-      else if (answer.gameId && mode !== 'casual') answer.prompts = ['Ver jogo', 'Jogos parecidos', 'Ver sessões'];
+      else if (answer.gameId) answer.prompts = ['Ver jogo', 'Jogos parecidos', 'Ver sessões'];
       else if (s.topic === 'joke') answer.prompts = ['Outra piada','Charada','Conte uma história'];
       return answer;
     }
-    if (mode !== 'casual' && !interpret(text, GENRES).reply && (!s.listening || /jogo|rpg|gratis|recomenda/.test(t))) return catalog(text);
-    return casual(text, s) || { text: 'Essa me escapou, mortal. Pode reformular? Posso investigar um problema, procurar um jogo ou puxar assunto.', prompts: home };
+    const q = interpret(text, GENRES);
+    if ((!casualMode || q.genres || q.similar || q.title) && !q.reply && !q.explain && (q.title || q.similar || q.genres || q.free || q.sale || q.store || q.max != null || /\b(recomend\w*|sugira|indique|sugest\w*|o que jogar|surpreenda)\b/.test(t))) return catalog(text);
+    return generate();
   }
   async function chat(input, mode = 'chat', context = {}) {
     const s = session();
@@ -202,6 +240,6 @@ function createSelene({ store, discover, version, measure, running = () => [], u
       return { items: [], ...response };
     } finally { s.busy = false; }
   }
-  return { chat, clear, decide, record, models: () => ollama.models(session().controller.signal) };
+  return { chat, clear, decide, record, models: () => inference?.available() ? ['Qwen3-1.7B'] : [] };
 }
 module.exports = { createSelene };

@@ -8,7 +8,8 @@ const on = (channel) => (cb) => {
 };
 
 const selene = {
-  version: 1,
+  version: 2,
+  scan: () => ipcRenderer.invoke('selene:chat', 'Iniciar varredura', 'scan'),
   chat: (text, mode, context) => ipcRenderer.invoke('selene:chat', text, mode, context),
   decide: (token, apply) => ipcRenderer.invoke('selene:decide', token, apply),
   models: () => ipcRenderer.invoke('selene:models'),
@@ -27,7 +28,6 @@ contextBridge.exposeInMainWorld('lua', {
   openFolder: (id) => ipcRenderer.invoke('game:openFolder', id),
   openStorePage: (id) => ipcRenderer.invoke('game:openStorePage', id),
   setFlag: (id, patch) => ipcRenderer.invoke('game:setFlag', id, patch),
-  getVideo: (id) => ipcRenderer.invoke('game:video', id),
   getRunning: () => ipcRenderer.invoke('game:running'),
   getRunningSince: () => ipcRenderer.invoke('game:since'),
   getGameStats: (id) => ipcRenderer.invoke('game:stats', id),

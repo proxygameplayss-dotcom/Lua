@@ -24,8 +24,8 @@ Baixe a versão mais recente na página de **[Releases](https://github.com/proxy
 
 | Arquivo | Para quem |
 | --- | --- |
-| `Lua-Setup-x.y.z.exe` | Instalador. Recomendado: recebe **atualizações automáticas**. |
-| `Lua-Portable-x.y.z.exe` | Versão portátil, roda sem instalar (avisa quando há versão nova). |
+| `Lua-Setup-x.y.z.exe` | Instala a Lua. no Windows e cria atalhos. |
+| `Lua-Portable-x.y.z.exe` | Versão portátil, roda sem instalar. |
 
 > Requer Windows 10 ou 11 (64 bits). Como o aplicativo ainda não tem assinatura digital, o Windows SmartScreen pode exibir um aviso na primeira execução: clique em **Mais informações** e depois em **Executar assim mesmo**.
 
@@ -36,9 +36,9 @@ Baixe a versão mais recente na página de **[Releases](https://github.com/proxy
 - **Artes do seu jeito**: editor de pôster, banner e fundo com Google Imagens, imagem do computador, link ou busca automática, com zoom, enquadramento e sobras desfocadas ou em cor.
 - **Adicionar jogo manualmente**: qualquer executável (.exe) vira um jogo da biblioteca, com nome e argumentos.
 - **Jogando agora**: a Lua percebe o jogo aberto (até fora dela) e mostra em cima do seu perfil, com o tempo de sessão.
-- **Descobrir**: jogos em alta na Steam e na GOG, os grátis da Epic Games e o catálogo da Battle.net, com sugestões de uma IA leve que roda no seu computador e aprende com a sua biblioteca, com os gêneros que você escolhe e com o que você curte.
-- **Selene** abre com F1, pela barra lateral ou na página do jogo. Peça “verificar problemas”, “relatar erro”, “modo leve”, “buscar Hades” ou “conte uma história”. Veja [como usar a assistente e sua API local](docs/selene.md).
-- **Molduras e insígnias** ficam em Configurações → Perfil. Confira as metas nas quatro raridades de molduras e personalize a insígnia única com formas, ícones, texturas, adornos e cores.
+- **Descobrir** sugere jogos do catálogo offline com base na sua biblioteca, nos gêneros escolhidos e nas suas curtidas.
+- **Selene** abre com F1, pela barra lateral ou na página do jogo. Faça perguntas ou peça “procure meus jogos”, “verificar problemas”, “relatar erro”, “modo leve”, “buscar Hades” ou “conte uma história”. Veja [como usar a assistente e sua API local](docs/selene.md).
+- **Molduras e insígnias** ficam em Configurações → Perfil. Confira as metas nas cinco raridades de molduras e personalize a insígnia única com formas, ícones, texturas, adornos e cores.
 - **Medir agora** em Configurações → Desempenho mostra CPU e memória dos processos do app. Repita para comparar com a leitura anterior. A soma da memória pode incluir páginas compartilhadas.
 - **A abertura** acompanha o tema escolhido. Clique ou use Esc para pular. Desativar animações também desativa a abertura.
 - **Contas**: cada pessoa com o seu perfil, @usuário e senha, insígnias (comuns, raras, épicas, lendárias e a única, personalizável), banner e foto que aceitam GIF.
@@ -54,7 +54,7 @@ Baixe a versão mais recente na página de **[Releases](https://github.com/proxy
 - **Sons**: 6 pacotes de efeitos, som para cada ação (inclusive arquivos seus) e 6 músicas ambiente geradas na hora.
 - **Janela e monitores**: janela normal, sem bordas ou tela cheia, escolha do monitor, bandeja do sistema e iniciar com o Windows.
 - **Computador**: sistema, placa-mãe, processador, placa de vídeo, memória e discos da sua máquina.
-- **Atualizações automáticas** com janela de novidades a cada nova versão.
+- **Configurações → Sobre** contém o link para baixar atualizações pelo navegador.
 
 ![Descobrir](docs/descobrir.png)
 
@@ -72,13 +72,13 @@ Baixe a versão mais recente na página de **[Releases](https://github.com/proxy
 | Rockstar (somente launcher) | Registro `HKLM\SOFTWARE\WOW6432Node\Rockstar Games` e entradas de desinstalação da Rockstar |
 | Xbox / Game Pass | Arquivo `.GamingRoot` de cada unidade, pastas `XboxGames`, `MicrosoftGame.config` e pacotes da Microsoft Store |
 
-**Capas:** Steam e Epic usam a arte do próprio launcher; GOG usa a API pública da GOG; para os demais a Lua procura a capa da Steam pelo nome do jogo e, se não houver, a imagem do artigo na Wikipédia. Sem nenhuma capa, mostra o ícone do jogo.
+As capas usam arquivos locais e artes personalizadas. Se não houver arte disponível, a Lua usa o ícone ou uma capa gerada. No editor, a pesquisa automática, o Google Imagens e a importação por URL precisam de conexão.
 
-**Descobrir:** usa as listas públicas de cada loja: a busca da Steam (mais vendidos, lançamentos em alta e mais vendidos por gênero), o catálogo da GOG ordenado por tendência e as promoções grátis da Epic Games. A Battle.net não divulga uma lista de populares, então aparece o catálogo dela. Os gêneros dos seus jogos vêm da página de cada jogo na Steam.
+A biblioteca, a varredura, a Selene e a tela Descobrir funcionam sem internet. O catálogo incluído pode aproveitar gêneros e títulos de versões anteriores. A seleção é limitada e não inclui ofertas ou preços ao vivo.
 
 Se algum jogo não aparecer, abra **Configurações > Geral**, clique em **Iniciar varredura** e aguarde o diagnóstico. Use **Copiar tudo** para obter o relatório. Revise os caminhos locais antes de compartilhar.
 
-A Lua não pede login nas lojas. As contas e as preferências ficam no computador. O app usa a internet para capas, trailers, metadados de jogos, vitrines, buscas e atualizações. A conversa interpreta pedidos localmente e consulta as lojas com os filtros e títulos pesquisados. O histórico fica na memória até você limpar a conversa, trocar de conta ou encerrar o app.
+A Lua não pede login nas lojas. As contas e as preferências ficam no computador. A Selene usa um modelo incluído nas duas distribuições para Windows. Os links externos, jogos e launchers abertos pelo usuário podem acessar a internet por conta própria.
 
 As fontes incluídas são livres (SIL Open Font License, veja `src/renderer/fonts/LICENSES.txt`).
 
@@ -88,6 +88,7 @@ Requisitos: [Node.js](https://nodejs.org) 22 ou mais recente.
 
 ```bash
 npm install
+npm run prepare:selene  # Windows x64, baixa e confere o modelo para desenvolvimento
 npm start        # abre o aplicativo em modo de desenvolvimento
 npm test         # roda os testes automatizados
 npm run dist     # gera o instalador e a versão portátil em dist/ (no Windows)
@@ -113,6 +114,6 @@ O ciclo é o mesmo de qualquer projeto profissional:
 2. Atualize a versão: `npm version patch --no-git-tag-version` (correções), `minor` (novidades) ou `major` (mudanças grandes).
 3. Leve as mudanças para o ramo `main` (direto ou por pull request).
 4. O workflow **Release** percebe a versão nova, roda os testes, gera o instalador no Windows, cria a tag `vX.Y.Z` e publica a release com as notas tiradas do changelog.
-5. Quem já tem a Lua instalada recebe a atualização automaticamente e vê a janela de **Novidades** ao reiniciar.
+5. Baixe o instalador ou a edição portátil na página de versões. Ao abrir a nova versão, confira a janela de **Novidades**.
 
 Veja o [histórico de versões](CHANGELOG.md).

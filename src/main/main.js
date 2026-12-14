@@ -9,7 +9,7 @@ const { scanAll } = require('./scanners');
 const { quickDriveSignature } = require('./scanners/drives');
 const { readSteamStats } = require('./scanners/steamstats');
 const { launchGame } = require('./launcher');
-const { findMissingCovers } = require('./covers');
+const { createInference } = require('./selene/model');
 const { dirSizeInfo } = require('./lib/fsutil');
 const artwork = require('./artwork');
 const { createUpdater, RELEASES_URL } = require('./updater');
@@ -248,14 +248,6 @@ if (!app.requestSingleInstanceLock()) {
     if (changed) broadcastLibrary();
   }
 
-  async function findCovers() {
-    await findMissingCovers(Object.values(store.data.games), (u, o) => net.fetch(u, o), {
-      misses: store.data.coverMisses,
-      onCover: (id, art) => { store.setCover(id, art); broadcastLibrary(); },
-      onMiss: (id) => store.setCoverMiss(id),
-    });
-  }
-
   function diagnosticsText() {
     const lines = [`Lua. ${app.getVersion()} | ${process.platform} ${process.getSystemVersion ? process.getSystemVersion() : ''} | varredura: ${store.data.scannedAt ? new Date(store.data.scannedAt).toISOString() : 'nunca'}`];
     for (const d of store.data.drives || []) lines.push(`Unidade ${d.id} ${d.label || ''} [${d.category}] livre ${Math.round(d.free / 1e9)}/${Math.round(d.size / 1e9)} GB`);
@@ -292,12 +284,8 @@ if (!app.requestSingleInstanceLock()) {
         }
         driveSig = await quickDriveSignature();
         broadcastLibrary();
-        // Tarefas em segundo plano (em paralelo): tamanhos, ícones e capas
         computeMissingSizes(null, refreshSizes).catch(() => {});
-        (async () => {
-          await extractIcons().catch(() => {});
-          await findCovers().catch(() => {});
-        })();
+        extractIcons().catch(() => {});
         return store.snapshot();
       } finally {
         scanning = null;
@@ -329,35 +317,6 @@ if (!app.requestSingleInstanceLock()) {
     const g = store.data.games[id];
     if (!g) throw new Error('Jogo não encontrado na biblioteca.');
     return g;
-  }
-
-  /** Appid da Steam do jogo (da própria Steam ou da capa encontrada na Steam). */
-  function steamAppIdOf(g) {
-    if (g.store === 'steam') return g.storeId;
-    const art = store.data.covers[g.id];
-    const m = art && /\/apps\/(\d+)\//.exec(art.cover || '');
-    return m ? m[1] : null;
-  }
-
-  async function gameVideo(id) {
-    const g = findGame(id);
-    const cached = store.data.videos[id];
-    if (cached && Date.now() - cached.at < 7 * 24 * 3600 * 1000) return cached.url || null;
-    const appid = steamAppIdOf(g);
-    if (!appid) { store.setVideo(id, ''); return null; }
-    let url = '';
-    try {
-      const r = await net.fetch(`https://store.steampowered.com/api/appdetails?appids=${appid}&filters=movies`, { signal: AbortSignal.timeout(12000) });
-      const j = await r.json();
-      const movies = (j && j[appid] && j[appid].data && j[appid].data.movies) || [];
-      for (const mv of movies) {
-        url = (mv.webm && (mv.webm['480'] || mv.webm.max)) || (mv.mp4 && (mv.mp4['480'] || mv.mp4.max)) || '';
-        if (url) break;
-      }
-    } catch { url = ''; }
-    url = /^https:\/\//.test(url) ? url : '';
-    store.setVideo(id, url);
-    return url || null;
   }
 
   function copyInto(dir, src, name) {
@@ -443,7 +402,7 @@ if (!app.requestSingleInstanceLock()) {
       const g = store.addManualGame({ title: input.title, exe, args: input.args || '' });
       broadcastLibrary();
       computeMissingSizes(g).catch(() => {});
-      (async () => { await extractIcons().catch(() => {}); await findCovers().catch(() => {}); })();
+      extractIcons().catch(() => {});
       return g.id;
     });
     ipcMain.handle('manual:edit', (_e, id, patch) => {
@@ -556,7 +515,6 @@ if (!app.requestSingleInstanceLock()) {
       broadcastLibrary();
       return true;
     });
-    ipcMain.handle('game:video', (_e, id) => gameVideo(id));
     ipcMain.handle('game:running', () => gaming);
     ipcMain.handle('drive:open', async (_e, driveId) => {
       const d = (store.data.drives || []).find((x) => x.id === driveId);
@@ -612,10 +570,12 @@ if (!app.requestSingleInstanceLock()) {
       ...store.accountState(),
     });
     const selene = createSelene({
-      store, discover, version: app.getVersion(), measure: measureUsage,
+      store, version: app.getVersion(), measure: measureUsage, scan: () => runScan(true),
+      inference: createInference(app.isPackaged ? path.join(process.resourcesPath, 'selene') : path.resolve(__dirname, '../../out/selene')),
       running: () => gaming, update: () => updater.getState(), onGame: broadcastLibrary,
       writeSettings: (patch) => send('settings:changed', writeSettings(patch)),
     });
+    app.on('before-quit', () => selene.clear());
     const changedAccount = () => { selene.clear(); send('account:changed', store.accountState()); broadcastLibrary(); };
 
     ipcMain.handle('account:state', () => store.accountState());
@@ -730,7 +690,7 @@ if (!app.requestSingleInstanceLock()) {
       try { return fs.readFileSync(path.join(app.getPath('userData'), 'sons', name)); } catch { return null; }
     });
 
-    ipcMain.handle('update:check', () => updater.check({ manual: true }));
+    ipcMain.handle('update:check', () => updater.getState());
     ipcMain.handle('update:state', () => updater.getState());
     ipcMain.handle('update:install', () => updater.install());
     ipcMain.handle('app:copyDiagnostics', () => { clipboard.writeText(diagnosticsText()); return true; });
@@ -754,7 +714,7 @@ if (!app.requestSingleInstanceLock()) {
   app.whenReady().then(() => {
     store = new LibraryStore(app.getPath('userData'));
     updater = createUpdater({ send, getSettings: () => store.data.settings });
-    discover = createDiscover({ fetchFn: (u, o) => net.fetch(u, o), store });
+    discover = createDiscover({ store });
     registerIpc();
     const startHidden = process.argv.includes('--hidden') && settings().closeToTray;
     createWindow({ hidden: startHidden });
@@ -762,8 +722,6 @@ if (!app.requestSingleInstanceLock()) {
     win.webContents.once('did-finish-load', () => {
       if (settings().scanOnStartup || !store.data.scannedAt) runScan().catch(() => {});
       else computeMissingSizes().catch(() => {});
-      setTimeout(() => updater.check(), 5000);
-      setInterval(() => updater.check(), 6 * 60 * 60 * 1000);
     });
     watchDrives();
 

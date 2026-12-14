@@ -29,12 +29,16 @@ body.gaming #lunarSky { display:none; }
 .vh-add:hover .add-cross { transform:rotate(90deg); }
 
 /* Selene */
+.art-ph.local-art { position:relative; isolation:isolate; overflow:hidden; background:radial-gradient(ellipse at 80% 110%,hsl(var(--h) 74% 49%),transparent 68%),linear-gradient(125deg,hsl(calc(var(--h) + 50) 58% 19%),hsl(var(--h) 60% 9%)); }
+.local-art::before,.local-art::after { content:''; position:absolute; z-index:-1; top:36%; left:50%; width:57%; aspect-ratio:1; border-radius:50%; box-shadow:inset 5px 5px 15px #ffffff61,0 0 40px hsl(var(--h) 85% 73% / .42); background:linear-gradient(var(--angle),#08081a,#19153666); }
+.local-art::after { width:115%; top:62%; left:19%; aspect-ratio:7; border:1px solid #ffffff61; transform:rotate(var(--angle)); box-shadow:none; background:none; }
+.local-art span { text-shadow:0 2px 8px #000; max-width:96%; line-height:1.1; }
+.d-hero-art .local-art { font-size:clamp(18px,2vw,34px); }
 .selene-link { padding:8px 12px; border:1px solid var(--accent-line); color:var(--text); background:linear-gradient(110deg,var(--accent-soft),transparent); display:flex; align-items:center; gap:12px; border-radius:18px; cursor:pointer; font-weight:700; }
 .selene-link:hover { border-color:var(--accent); }
 .selene-link > svg { margin-left:auto; width:16px; height:16px; color:var(--accent); }
-.selene-face { display:inline-block; flex:none; position:relative; width:30px; height:30px; background:linear-gradient(140deg,#fff 2%,var(--accent) 35%,var(--accent-2)); border-radius:50%; box-shadow:0 0 15px var(--accent-glow); }
-.selene-face::before { content:""; position:absolute; inset:2px 0 5px 6px; border-radius:50%; background:var(--bg-2); }
-.selene-face::after { content:"✦"; position:absolute; top:-6px; right:-4px; color:var(--accent); font-size:15px; text-shadow:0 0 9px var(--accent); }
+.selene-face { display:inline-block; flex:none; position:relative; width:34px; height:34px; background:var(--bg-2) url('assets/selene.png') center/cover no-repeat; border-radius:50%; box-shadow:0 0 0 1px var(--accent-line),0 0 14px var(--accent-glow); }
+#chatTitle { display:flex; align-items:center; gap:10px; }
 .lua-chat .chat-prompts { gap:6px; }
 .lua-chat .g-chip { font-size:12px; }
 .chat-log .reply { background:color-mix(in srgb,var(--accent) 7%,var(--glass)); }
@@ -83,8 +87,7 @@ body.gaming .frame-art * { animation-play-state:paused; }
 .selene-start { min-height:100%; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; color:var(--muted); padding:22px 0; font-size:14px; }
 .selene-start h3 { margin:18px 0 6px; color:var(--text); font-weight:700; font-size:clamp(22px,3vh,32px); }
 .selene-orbit { position:relative; height:96px; width:96px; display:grid; place-items:center; }
-.selene-orbit .selene-face { transform:scale(2.15); }
-.selene-orbit .selene-face::before { background:var(--bg-2); }
+.selene-orbit .selene-face { width:80px; height:80px; }
 .selene-orbit i,.selene-orbit::before { position:absolute; inset:0; border:1px solid var(--accent-line); border-radius:50%; }
 .selene-orbit::before { content:''; inset:19% -44%; transform:rotate(-19deg); }
 .selene-orbit i::after { position:absolute; content:''; background:var(--accent); height:7px; width:7px; border-radius:50%; left:12%; top:11%; box-shadow:0 0 15px var(--accent); }
@@ -96,13 +99,11 @@ body.gaming .frame-art * { animation-play-state:paused; }
 .selene-skills button b,.selene-actions button { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .selene-skills button small { font-size:12px; color:var(--muted); }
 .selene-skills button svg { flex:none; color:var(--accent); width:24px; height:24px; }
-.selene-actions,.selene-engine { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
-.selene-engine select { background:var(--bg-2); color:var(--text); border:1px solid var(--line-2); padding:6px 10px; border-radius:12px; max-width:250px; }
-.selene-engine small { color:var(--muted); }
+.selene-actions { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
 .selene-actions { margin:0 0 12px 42px; }
 .selene-actions button { max-width:100%; }
 .selene-answer { display:flex; align-items:flex-start; gap:12px; }
-.selene-answer .selene-face { transform:scale(.76); margin-top:8px; }
+.selene-answer .selene-face { width:30px; height:30px; margin-top:6px; }
 .selene-answer p.reply { margin:0 0 12px; font-size:14px; }
 .selene-report { white-space:pre-wrap; overflow-wrap:anywhere; padding:16px; user-select:text; border:1px solid var(--line); border-radius:12px; line-height:1.45; font:inherit; background:var(--glass); }
 .lua-chat #chatText { min-width:0; }
@@ -111,7 +112,7 @@ body.gaming .frame-art * { animation-play-state:paused; }
   .modal-card.lua-chat { padding:15px 20px; gap:9px; }
   .selene-start { padding:10px 0; }
   .selene-orbit { height:60px; width:60px; }
-  .selene-orbit .selene-face { transform:scale(1.3); }
+  .selene-orbit .selene-face { width:50px; height:50px; }
   .selene-start h3 { margin-top:8px; }
   .selene-skills { margin-top:15px; }
   .selene-skills button { padding:12px 14px; }

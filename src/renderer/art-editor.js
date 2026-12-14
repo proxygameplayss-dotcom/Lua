@@ -99,12 +99,7 @@ async function loadInitialArt(kind) {
   if (tabs !== ae.tabs || ae.requests[kind]) return;
   if (own) return setArtImage(own, { kind, dirty: false, keep: true });
   // sem arte personalizada: começa pela arte que a Lua já mostra
-  const id = steamAppId(g);
-  const list = {
-    poster: [g.originalCover || g.cover, ...(g.coverFallbacks || [])],
-    banner: [id ? `https://shared.cloudflare.steamstatic.com/store_item_assets/steam/apps/${id}/header.jpg` : null, g.originalCover || g.cover],
-    background: [id ? `https://shared.cloudflare.steamstatic.com/store_item_assets/steam/apps/${id}/library_hero.jpg` : null, g.originalCover || g.cover],
-  }[kind].filter(Boolean);
+  const list = [g[kind], g.originalCover, g.cover, ...(g.coverFallbacks || [])].filter(Boolean);
   for (const src of list) {
     if (tabs !== ae.tabs || ae.requests[kind]) return;
     if (await loadArtFrom(src, { kind, dirty: false, quiet: true })) return;

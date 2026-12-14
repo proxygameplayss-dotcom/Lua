@@ -3,6 +3,21 @@
 Todas as mudanças relevantes da Lua ficam registradas aqui.
 O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e as versões seguem o [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [1.1.0] - 2026-12-13
+
+### Selene
+- **Varredura pelo chat**. Diga “Selene, procure meus jogos”. A biblioteca é atualizada e o resumo aparece na conversa, com jogos novos, avisos e falhas. Para ver as instruções, pergunte “como faço uma varredura?”.
+- **Conversas offline**. O Assistente e o Papo livre respondem a perguntas abertas com um modelo que roda no PC. A Selene também explica como adicionar jogos, trocar o tema e ajustar o desempenho. As mudanças continuam pedindo confirmação.
+- **Nova miniatura** na barra lateral, na abertura do chat e nas respostas.
+
+### Perfil
+- A categoria **Rara** traz quatro molduras. Maré já vem liberada. Desbloqueie Safira com 10 horas de jogo, Andorinha com 5 inícios de jogo e Rosa dos ventos com 10 conquistas.
+
+### Uso offline
+- **Descobrir** e a busca de jogos usam a biblioteca e um catálogo local. Não há ofertas ou preços ao vivo. A Lua deixou de buscar capas, trailers e atualizações em segundo plano.
+- O editor permite escolher arquivos locais e continua oferecendo Google Imagens e busca automática com conexão. Para baixar novas versões, acesse Configurações → Sobre → GitHub.
+- O instalador e a edição portátil incluem o modelo de aproximadamente 1,1 GB. A velocidade das respostas depende da CPU. A Selene pode errar informações.
+
 ## [1.0.0] - 2026-12-13
 
 ### Selene

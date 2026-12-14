@@ -34,7 +34,7 @@ function converse(input, turn, store) {
   if (/^(foi bom|foi otimo|estou bem|to bem|muito bem|sim estou bem)/.test(t)) return offer('recomenda um jogo', 'Excelente. Até um mortal merece um dia à altura do meu esplendor. Que tal um jogo novo?');
   if (/\b(linda|maravilhosa|perfeita|melhor deusa|te amo)\b/.test(t)) return reply('Seu bom gosto finalmente alcançou as estrelas, mortal. Aceito a homenagem.');
   if (/^(obrigad[oa]|valeu|tchau|ate logo|adeus)\b/.test(t)) return reply('Vá brilhar, mortal. Só um pouquinho menos do que eu.');
-  if (/^(ajuda|o que (voce )?(faz|sabe|pode fazer)|como funciona)/.test(t)) return reply('Peça “meu mais jogado”, “escolha da minha biblioteca”, “RPG até R$ 40” ou “buscar Hades”. Também conto piadas, por pura generosidade divina.');
+  if (/^(ajuda|o que (voce )?(faz|sabe|pode fazer)|como funciona)/.test(t)) return reply('Peça “meu mais jogado”, “escolha da minha biblioteca”, “RPG cooperativo” ou “buscar Hades”. Também conto piadas, por pura generosidade divina.');
   if (/\b(molduras?|insignias?|personalizar perfil)\b/.test(t)) return reply('Abra Configurações → Perfil. Nas molduras, cada raridade mostra o que falta desbloquear. Para criar sua joia, selecione a insígnia única.');
   if (/^(qual |mostre |me diga |quanto |quantos |meu |minha |tempo |horas |mais |como |resumo)/.test(t) && /\b(mais jogad[oa]|horas|tempo de jogo|estatisticas|quantos jogos|meu perfil|meu favorito)\b/.test(t)) {
     const list = games();

@@ -1,38 +1,58 @@
 'use strict';
 
-// O endereço é fixo. Não aceitar URLs, instruções de ferramentas ou modelos remotos.
-function localModel(fetchFn) {
-  const endpoint = 'http://127.0.0.1:11434/api/';
-  async function request(path, data, signal, timeout = 3000) {
-    const res = await fetchFn(endpoint + path, {
-      method: data ? 'POST' : 'GET', redirect: 'error', credentials: 'omit',
-      signal: AbortSignal.any([signal, AbortSignal.timeout(timeout)]),
-      ...(data ? { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) } : {}),
-    });
-    if (!res.ok) throw Error('Ollama indisponível');
-    return res.json();
-  }
-  const eligible = (m) => m && typeof m.name === 'string' && /^[\w./:-]{1,120}$/.test(m.name) &&
-    !/cloud/i.test(m.name) && !m.remote_model && !m.remote_host && m.details?.format === 'gguf';
-  async function models(signal) {
-    const data = await request('tags', null, signal);
-    return (data.models || []).filter(eligible).map((m) => m.name).slice(0, 40);
-  }
-  async function talk(model, text, history, signal) {
-    if (!(await models(signal)).includes(model)) throw Error('Modelo não instalado');
-    const info = await request('show', { model }, signal, 5000);
-    if (info.remote_model || info.remote_host || info.details?.format !== 'gguf' ||
-      (info.capabilities && !info.capabilities.includes('completion'))) throw Error('Modelo incompatível');
-    const system = 'Você é Selene, deusa da Lua e assistente do aplicativo Lua. Responda em português brasileiro, em até quatro frases. Chame o usuário de mortal. Seja divertida, egocêntrica e superior, mas gentil em assuntos difíceis. Você está em conversa casual. Não invente dados da biblioteca, diagnósticos ou ações executadas. Para operar o aplicativo, sugira usar os atalhos da Selene.';
-    const messages = [{ role: 'system', content: system }, ...history.slice(-6), { role: 'user', content: text }];
-    const res = await request('chat', { model, messages, stream: false, keep_alive: '2m',
-      options: { num_ctx: 2048, num_predict: 230, temperature: .72 } }, signal, 40000);
-    const answer = res.message?.content?.replace(/<think>[\s\S]*?<\/think>/gi, '').trim().slice(0, 1500);
-    if (!answer || answer.includes('<think>') || signal.aborted) throw Error('Sem resposta');
-    history.push({ role: 'user', content: text }, { role: 'assistant', content: answer });
-    history.splice(0, Math.max(0, history.length - 6));
-    return answer;
-  }
-  return { models, talk };
+const { execFile } = require('node:child_process');
+const fs = require('node:fs');
+const path = require('node:path');
+const os = require('node:os');
+
+const system = [
+  'Seu nome é Selene, deusa da Lua. Você é espirituosa, gentil e um pouco convencida. Chame o usuário de mortal.',
+  'Responda à pergunta em português do Brasil, em um único parágrafo de até três frases. Não mude de assunto nem invente exemplos.',
+  'Você funciona offline. Não diga que pesquisou na internet ou que executou ações. Se não souber uma resposta, admita. Nunca peça senhas.',
+  'Não sugira ações, jogos, menus ou botões a menos que sejam solicitados.',
+].join(' ');
+
+const clean = (s) => String(s).replace(/<\|[^>]*\|>|<\/?think>|\/(?:no_)?think|\0/gi, '').trim();
+function prompt(text, history, name) {
+  const turn = (role, content) => `<|im_start|>${role}\n${clean(content)}<|im_end|>\n`;
+  const nameHint = name ? ` O usuário prefere o apelido ${name}.` : '';
+  return turn('system', system + nameHint) +
+    history.slice(-4).map(({ role, content }) => turn(role, content.slice(0, 340))).join('') +
+    turn('user', text.slice(0, 640)) + '<|im_start|>assistant\n<think>\n\n</think>\n\n';
 }
-module.exports = { localModel };
+
+function createInference(dir) {
+  const executable = path.join(dir, 'llama-completion.exe');
+  const available = () => fs.existsSync(executable) && fs.existsSync(path.join(dir, 'selene.gguf'));
+  async function reply(text, history, signal, nickname) {
+    signal.throwIfAborted();
+    if (!available()) throw Error('Modelo local ausente');
+    // Evita expor o diálogo na linha de comando. Cada pedido usa uma pasta
+    // privada, com remoção também em cancelamentos, erros e timeouts.
+    const tmp = await fs.promises.mkdtemp(path.join(os.tmpdir(), 'lua-chat-'));
+    const file = path.join(tmp, 'message.txt');
+    try {
+      await fs.promises.writeFile(file, prompt(text, history, nickname), { mode: 0o600 });
+      signal.throwIfAborted();
+      const args = ['--offline', '-m', 'selene.gguf', '--no-conversation', '--no-display-prompt',
+        '--no-escape', '--simple-io', '--color', 'off', '-t', String(Math.max(1, Math.min(os.availableParallelism() - 1, 4))),
+        '-c', '3072', '-n', '185', '--temp', '0.45', '--top-p', '0.85', '--repeat-penalty', '1.12', '-f', file];
+      const raw = await new Promise((resolve, reject) => {
+        execFile(executable, args, { cwd: dir, signal, windowsHide: true, timeout: 90000, maxBuffer: 1024 * 1024,
+          encoding: 'utf8', env: { SystemRoot: process.env.SystemRoot, TEMP: os.tmpdir(), LLAMA_ARG_OFFLINE: '1' } },
+        (err, stdout) => err ? reject(Error('Falha ao gerar a resposta local')) : resolve(stdout));
+      });
+      signal.throwIfAborted();
+      const answer = raw.replace(/<think>[\s\S]*?<\/think>/gi, '').split(/<\|im_|<think>|\[end of text\]/i)[0].replace(/\*\*(.+?)\*\*/g, (_, part) => part).trim().slice(0, 1800);
+      if (!answer) throw Error('O modelo não retornou texto');
+      history.push({ role: 'user', content: text }, { role: 'assistant', content: answer });
+      history.splice(0, Math.max(0, history.length - 4));
+      return answer;
+    } finally {
+      await fs.promises.rm(tmp, { recursive: true, force: true, maxRetries: 3 });
+    }
+  }
+  return { available, reply };
+}
+
+module.exports = { createInference, prompt };

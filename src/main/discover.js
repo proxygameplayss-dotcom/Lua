@@ -17,12 +17,13 @@
  */
 const { normalizeTitle, bestMatch, fetchJson, searchQuery, wikipediaCover } = require('./covers');
 
+const { offlineCatalog } = require('./selene/catalog');
 const { converse } = require('./selene');
 const { interpret, matches } = require('./conversation');
 
 function publicItem(c, owned, fb) {
   return {
-    key: c.key, store: c.store, title: c.title, images: c.images || [], genres: (c.genres || []).map((g) => GENRE_NAME[g]).filter(Boolean).slice(0, 3),
+    offline: !!c.offline, key: c.key, store: c.store, title: c.title, images: c.images || [], genres: (c.genres || []).map((g) => GENRE_NAME[g]).filter(Boolean).slice(0, 3),
     price: c.price || '', discount: c.discount || 0, free: Boolean(c.free), freeNow: Boolean(c.freeNow), freeFrom: c.freeFrom || null, freeUntil: c.freeUntil || null,
     owned: owned.has(normalizeTitle(c.title)) || Boolean(c.appid && owned.has(`app:${c.appid}`)),
     liked: Boolean(fb[c.key] && fb[c.key].v === 'like'), reason: c.reason || '', match: c.match == null ? null : c.match,
@@ -267,6 +268,7 @@ function reasonFor(item, taste) {
   if (best && taste.chosen.includes(best)) return `Para quem curte ${GENRE_NAME[best]}`;
   if (item.store === 'epic' && item.freeNow) return 'Grátis por tempo limitado';
   if (item.store === 'battlenet') return 'Catálogo da Battle.net';
+  if (item.offline) return item.genres.map((id) => GENRE_NAME[id]).filter(Boolean).slice(0, 3).join(' · ') || 'Catálogo offline';
   return `Em alta na ${STORE_NAMES[item.store] || 'loja'}`;
 }
 
@@ -343,6 +345,10 @@ async function mapLimit(list, n, fn) {
  * fetchFn(url, opts) -> Response. store: LibraryStore (guarda cache e preferências).
  */
 function createDiscover({ fetchFn, store }) {
+  const offline = !fetchFn;
+  const entries = offline ? offlineCatalog(store.data) : [];
+  const tagsByTitle = new Map(entries.map((x) => [normalizeTitle(x.title), x.genres]));
+  const genresOf = (title) => tagsByTitle.get(normalizeTitle(title)) || [];
   const urls = new Map();
   const chatItems = new Map();
   let dialog = null;
@@ -446,22 +452,22 @@ function createDiscover({ fetchFn, store }) {
     const allPrefs = store.data.discoverPrefs || (store.data.discoverPrefs = {});
     const prefs = allPrefs[key] || (allPrefs[key] = { genres: [], feedback: {}, seen: {}, seed: 1 });
     if (reshuffle || !prefs.seed) prefs.seed = (Date.now() % 2147483647) || 7;
-    const errors = await refreshSources(prefs.genres, force);
+    const errors = offline ? {} : await refreshSources(prefs.genres, force);
     const budget = { left: force ? 60 : 40 };
 
     // gêneros da biblioteca
-    const games = Object.values(store.data.games || {});
+    const games = Object.values(store.data.games || {}).filter((g) => !store.data.user?.[g.id]?.hidden);
     const ranked = games.map((g) => ({ g, p: store.playInfo(g), u: (store.data.user || {})[g.id] || {} }))
       .sort((a, b) => (b.p.minutes - a.p.minutes) || ((b.p.lastPlayed || 0) - (a.p.lastPlayed || 0)));
     const libIds = ranked.map(({ g }) => libraryAppId(g));
-    await mapLimit(ranked, 4, async ({ g }, i) => {
+    if (!offline) await mapLimit(ranked, 4, async ({ g }, i) => {
       let id = libIds[i];
       if (!id && g.store !== 'steam') id = libIds[i] = await steamIdForTitle(g.title, budget);
       if (id) await appInfo(id, budget);
     });
     const info = store.data.appInfo || {};
     const favoriteId = store.profile?.().favoriteGameId;
-    const library = ranked.map(({ g, p, u }, i) => ({ title: g.title, genres: (info[libIds[i]] || {}).genres || [], minutes: p.minutes, favorite: Boolean(u.favorite) || g.id === favoriteId, lastPlayed: p.lastPlayed }));
+    const library = ranked.map(({ g, p, u }, i) => ({ title: g.title, genres: info[libIds[i]]?.genres || genresOf(g.title), minutes: p.minutes, favorite: Boolean(u.favorite) || g.id === favoriteId, lastPlayed: p.lastPlayed }));
     const taste = buildTaste(library, prefs);
 
     const owned = new Set(games.map((g) => normalizeTitle(g.title)));
@@ -470,15 +476,16 @@ function createDiscover({ fetchFn, store }) {
     // candidatos
     const cache = store.data.discoverCache || {};
     const items = (k) => (cache[k] && cache[k].items) || [];
-    const art = await battlenetArt(budget);
+    const catalog = entries;
+    const art = offline ? {} : await battlenetArt(budget);
     const steamTop = items('steam:top');
     const steamNew = items('steam:new');
-    const byTag = prefs.genres.map((id) => ({ id, items: items(`steam:tag:${id}`) }));
+    const byTag = prefs.genres.map((id) => ({ id, items: offline ? catalog.filter((c) => c.genres.includes(id)) : items(`steam:tag:${id}`) }));
     const gog = items('gog');
     const epic = items('epic');
     const bnet = battlenetItems(art);
     // a Epic não diz o gênero: pergunta à Steam pelo nome do jogo
-    await mapLimit(epic, 3, async (e) => {
+    if (!offline) await mapLimit(epic, 3, async (e) => {
       if (e.genres.length) return;
       const id = await steamIdForTitle(e.title, budget);
       const inf = id ? await appInfo(id, budget) : null;
@@ -487,7 +494,7 @@ function createDiscover({ fetchFn, store }) {
     });
     store.save();
 
-    const all = [...steamTop, ...byTag.flatMap((t) => t.items), ...steamNew, ...gog, ...epic, ...bnet];
+    const all = offline ? catalog : [...steamTop, ...byTag.flatMap((t) => t.items), ...steamNew, ...gog, ...epic, ...bnet];
     urls.clear();
     for (const c of all) urls.set(c.key, c.url);
 
@@ -524,7 +531,7 @@ function createDiscover({ fetchFn, store }) {
       libraryKnown: library.filter((l) => l.genres.length).length,
       forYou: forYou.map((c) => pub(c)),
       byGenre: byGenre.map((s) => ({ genre: s.genre, items: s.items.map((c) => pub(c)) })),
-      sections: [
+      sections: offline ? [] : [
         { id: 'steam', store: 'steam', title: 'Mais vendidos na Steam', items: visible(steamTop).slice(0, 18).map((c) => pub(c)), error: !steamTop.length ? errors.steam || null : null },
         { id: 'steamNew', store: 'steam', title: 'Lançamentos em alta na Steam', items: visible(steamNew).slice(0, 14).map((c) => pub(c)), error: !steamNew.length ? errors.steam || null : null },
         { id: 'epic', store: 'epic', title: 'Grátis na Epic Games', items: visible(epic).map((c) => pub(c)), error: !epic.length ? errors.epic || null : null },
@@ -551,7 +558,7 @@ function createDiscover({ fetchFn, store }) {
     const prefs = allPrefs[k] || (allPrefs[k] = { genres: [], feedback: {}, seen: {}, seed: 1 });
     const cache = store.data.discoverCache || {};
     const all = [...Object.values(cache).flatMap((c) => (c && c.items) || []), ...battlenetItems()];
-    const item = chatItems.get(key) || all.find((c) => c.key === key);
+    const item = chatItems.get(key) || entries.find((c) => c.key === key) || all.find((c) => c.key === key);
     if (v === 'like' || v === 'dislike') prefs.feedback[key] = { v, genres: item ? item.genres : [], at: Date.now() };
     else delete prefs.feedback[key];
     store.save();
@@ -560,6 +567,7 @@ function createDiscover({ fetchFn, store }) {
 
   /** Endereço da loja de um item mostrado (a interface só manda a chave). */
   function urlFor(key) {
+    if (offline) return null;
     const u = chatItems.get(key)?.url || urls.get(key) || ((battlenetItems().find((b) => b.key === key) || {}).url);
     return httpsOnly(u) || null;
   }
@@ -600,20 +608,22 @@ function createDiscover({ fetchFn, store }) {
     const feedback = prefs.feedback || {};
     const owned = new Set();
     const favoriteId = store.profile?.().favoriteGameId;
-    const library = Object.values(store.data.games || {}).map((g) => {
+    const library = Object.values(store.data.games || {}).filter((g) => !store.data.user?.[g.id]?.hidden).map((g) => {
       const id = libraryAppId(g) || store.data.titleApp?.[normalizeTitle(g.title)]?.appid;
       owned.add(normalizeTitle(g.title));
       if (id) owned.add(`app:${id}`);
       const p = store.playInfo(g);
-      return { title: g.title, genres: store.data.appInfo?.[id]?.genres || [], minutes: p.minutes,
+      return { title: g.title, genres: store.data.appInfo?.[id]?.genres || genresOf(g.title), minutes: p.minutes,
         favorite: Boolean(store.data.user?.[g.id]?.favorite) || g.id === favoriteId, lastPlayed: p.lastPlayed };
     });
     const cached = Object.values(store.data.discoverCache || {}).flatMap((c) => c?.items || []);
-    const pool = [...cached, ...battlenetItems(store.data.discoverArt)];
-    let offline = false;
+    if (offline && (q.sale || q.max != null)) return respond('Não consulto preços nem ofertas. Posso procurar jogos gratuitos ou filtrar por gênero, mortal.');
+    const pool = offline ? entries : [...cached, ...battlenetItems(store.data.discoverArt)];
+    let unavailable = false;
     const lookup = async (url, parse, headers) => {
+      if (offline) return [];
       try { return parse(await getJson(url, headers)); }
-      catch { offline = true; return []; }
+      catch { unavailable = true; return []; }
     };
     const steam = (term, tags = [], reference = false) => {
       const url = new URL(steamSearchUrl({ filter: '', count: 48 }));
@@ -661,7 +671,7 @@ function createDiscover({ fetchFn, store }) {
     const filters = [q.title, q.similar && `parecidos com ${q.similar}`, ...(q.genres || []).map((g) => GENRE_NAME[g]),
       STORE_NAMES[q.store], q.free && 'grátis', q.sale && 'em oferta', q.max != null && `até R$ ${q.max}`].filter(Boolean);
     const detail = filters.length ? ` · ${filters.join(' · ')}` : '';
-    const notice = offline ? ' Uma loja não respondeu. Incluí os resultados disponíveis localmente.' : '';
+    const notice = offline ? ' Catálogo offline.' : unavailable ? ' Uma loja não respondeu. Incluí os resultados disponíveis localmente.' : '';
     if (!items.length) return respond(`Nem meus olhos divinos encontraram ${q.more ? 'mais ' : ''}jogos com esses critérios${detail}. Tente outro título ou uma busca mais ampla.${notice}`);
     return respond(`${q.title ? 'Resultados' : q.more ? 'Outra seleção para você, mortal' : 'Minha seleção, mortal'}${detail}.${notice}`, items);
   }

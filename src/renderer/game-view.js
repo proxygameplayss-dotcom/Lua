@@ -64,14 +64,8 @@ async function loadGameStats(id) {
 function gameBgMode() { return state.settings.gameBg || 'auto'; }
 
 function gameBgSources(g) {
-  const id = steamAppId(g);
-  const list = [g.background, id ? `https://shared.cloudflare.steamstatic.com/store_item_assets/steam/apps/${id}/library_hero.jpg` : null, id ? `https://cdn.cloudflare.steamstatic.com/steam/apps/${id}/library_hero.jpg` : null, g.banner, g.cover, ...(g.coverFallbacks || [])];
+  const list = [g.background, g.banner, g.cover, ...(g.coverFallbacks || [])];
   return [...new Set(list.filter(Boolean).map(coverUrl))];
-}
-
-function wantsGameVideo() {
-  const m = gameBgMode();
-  return state.settings.fxVideo && (m === 'auto' || m === 'video');
 }
 
 /* ---------- desenho ---------- */
@@ -100,7 +94,6 @@ function renderGame(view) {
       <div class="gp-pane" id="gpPane"></div>
     </div></div>`;
   updateGameParts(g);
-  if (wantsGameVideo()) attachVideo(view.querySelector('.gp-media'), g.id, 'gp-video');
   setBgArt(g);
 }
 
@@ -178,9 +171,8 @@ function artCardHtml(g) {
   const slot = (kind, label, src, cls) => `<button class="gp-art ${cls}" data-art-edit="${esc(g.id)}" data-art-kind="${kind}">
       <span class="gp-art-img">${src ? `<img alt="" loading="lazy" src="${esc(coverUrl(src))}" data-ph="${esc(label)}" />` : `<span class="art-ph">${esc(label)}</span>`}</span>
       <span class="gp-art-l">${label}${custom[kind] ? ' <em>personalizado</em>' : ''}</span></button>`;
-  const id = steamAppId(g);
-  const banner = g.banner || (id ? `https://shared.cloudflare.steamstatic.com/store_item_assets/steam/apps/${id}/header.jpg` : null);
-  const bg = g.background || (id ? `https://shared.cloudflare.steamstatic.com/store_item_assets/steam/apps/${id}/library_hero.jpg` : null);
+  const banner = g.banner || g.cover;
+  const bg = g.background || banner;
   return `<div class="gp-card"><h3>Artes</h3><div class="gp-arts">
       ${slot('poster', 'Pôster', g.cover, 'p')}${slot('banner', 'Banner', banner, 'b')}${slot('background', 'Fundo', bg, 'f')}</div>
       <div class="gp-note">Sem capa ou com a arte errada? Clique para escolher no Google Imagens, no computador ou deixar a Lua procurar.</div></div>`;

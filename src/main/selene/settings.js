@@ -14,13 +14,13 @@ const choices = [
   ['windowMode', 'janela|modo|tela', { 'tela cheia': 'fullscreen', 'sem bordas': 'borderless', normal: 'normal', 'modo janela': 'normal' }],
   ['musicTrack', 'musica|trilha', schema.MUSIC],
   ['soundPack', 'pacote|sons|som', schema.PACKS],
-  ['gameBg', 'fundo do jogo', { arte: 'art', cor: 'color', video: 'video', automatico: 'auto' }],
+  ['gameBg', 'fundo do jogo', { arte: 'art', cor: 'color', automatico: 'auto' }],
 ];
 const switches = [
-  ['fxAnim', 'animacoes|animacao'], ['fxBlur', 'desfoque'], ['fxVideo', 'videos'], ['fxDynBg', 'fundo dinamico'],
+  ['fxAnim', 'animacoes|animacao'], ['fxBlur', 'desfoque'], ['fxDynBg', 'fundo dinamico'],
   ['smoothScroll', 'rolagem suave'], ['gameQuiet', 'modo jogo|modo silencioso'], ['sounds', 'sons|efeitos sonoros|som'],
   ['music', 'musica|trilha sonora'], ['deepDriveScan', 'varredura profunda'], ['watchDrives', 'deteccao de discos'],
-  ['scanOnStartup', 'varredura ao (?:abrir|iniciar)'], ['autoUpdate', 'atualizacoes automaticas'],
+  ['scanOnStartup', 'varredura ao (?:abrir|iniciar)'],
   ['closeToTray', 'bandeja'], ['startWithWindows', 'iniciar com o windows'], ['libCaption', 'legendas'],
   ['libHero', 'destaque da biblioteca'], ['libStoreBadge', 'selos das lojas'],
 ];
@@ -33,7 +33,7 @@ const has = (t, words) => new RegExp(`\\b(?:${words})\\b`).test(t);
 const labels = { musicVolume: 'volume da música', sfxVolume: 'volume dos efeitos', uiFps: 'limite de FPS',
   transparency: 'transparência', spacing: 'espaçamento', scanOnStartup: 'varredura ao abrir', music: 'música',
   musicTrack: 'trilha e música', soundPack: 'pacote de sons', watchDrives: 'detecção de discos',
-  autoUpdate: 'atualizações automáticas', fxAnim: 'animações', fxVideo: 'vídeos', libView: 'biblioteca' };
+  fxAnim: 'animações', libView: 'biblioteca' };
 const label = (key) => labels[key] || [...choices, ...numbers, ...switches].find(([k]) => k === key)?.[1].split('|')[0] || key;
 
 // Apenas chaves conhecidas. O texto livre e as respostas de modelos nunca são patches.
